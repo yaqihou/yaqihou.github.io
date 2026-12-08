@@ -186,7 +186,7 @@ The site uses no box shadows. Depth comes from pale tonal bands, fine borders, a
 
 Primary actions and code blocks have small corners; disclosure controls use a slightly smaller radius. Theme and menu controls use pill silhouettes. Content rows remain square and open. Borders are generally a single pixel; keyboard focus is a separate accent outline (3px) offset by (5px).
 
-The artwork floats directly on the page background, without a frame or colored backdrop. On wide screens with a mouse, scrolling unfolds it into a short full-bleed band under the hero's text row. At 900px and below, and on touch or coarse-pointer devices, it becomes a full-bleed band under the hero text whose edges fade out. Directional icons are inline stroked SVG; disclosure chevrons are drawn with CSS borders.
+The artwork floats directly on the page background, without a frame or colored backdrop. On wide screens with a mouse it stays a ring in the hero's right column while scrolling. At 900px and below, and on touch or coarse-pointer devices, it becomes a full-bleed band under the hero text whose edges fade out. Directional icons are inline stroked SVG; disclosure chevrons are drawn with CSS borders.
 
 ## Components
 
@@ -266,6 +266,12 @@ canvas at the end. Crossing back mid-way starts again from the shape on screen. 
 no transition on first load, under reduced motion, or when neither the old nor the new
 position is in view.
 
+**Scroll-driven hero sequence: built, switched off.** The sequence below is in `field.js`
+but off (`FEATURES.scrollHero = false` at the top of the file): with it off nothing adds
+the `field-scroll` class, the reserve row or its listeners, and the desktop hero is the
+two-column hero with the ring in the right column, which stays a ring while scrolling.
+Setting the flag to `true` restores the behaviour described here.
+
 On the home page, on wide screens with a mouse and with motion allowed, scrolling
 re-lays out the hero. Raw progress runs linearly from 0 at the top of the page to 1 after
 scrolling 105% of the hero's height (at least 600px; about 720px at 1280–1440px wide). A
@@ -312,6 +318,36 @@ and on coming back into view, progress takes the scroll position at once. In dev
 a sweep over progress (both directions, steps of 0.005) checks that no ring or band ink
 falls inside the visible text's boxes or the loops' boxes, and that no loop crosses the
 name. Reduced motion keeps today's two-column hero with a static ring.
+
+**Name dock: on** (`FEATURES.nameDock`). On the home page, on wide screens with a mouse
+and with motion allowed, the name docks into the header wordmark as it scrolls up under
+the sticky header. It is independent of the scroll-driven sequence: it measures the
+name and the wordmark itself, follows its own progress, and shares the ring's single
+frame loop. Dock progress runs from 0 at the top of the page to 1 as the
+name's bottom edge passes under the header (about 200px of scrolling at 1280–1440px,
+130px at 960px), through the same spring as the scroll progress. The letters other than
+Y, H and the period fade and shrink onto the kept letter before them (dock progress 0–0.35),
+closing the gaps; Y, H and the period then glide (0.2–1, staggered by 8%, Y first) on a
+gentle arc bowing 10% of the distance, shrinking geometrically from the heading's size to
+the wordmark's (96px to 42px at 1440px) and cross-fading from the heading's capitals
+(Afacad 500) to the wordmark's lowercase glyphs (Afacad 600, -.04em). The plum period
+travels and becomes the wordmark's. They land on the wordmark's own glyph boxes (to within
+0.01px), and the wordmark takes over at full opacity. While the name shows, the wordmark
+is faint (12% opacity) and fades to nothing as the letters arrive, so the two never show
+at once. The moving letters are fixed-position copies above the header (aria-hidden,
+transparent to the pointer); the heading itself only turns transparent and stays in the
+document, and the wordmark stays a clickable link throughout, at full opacity while it
+has keyboard focus. Glyph boxes are measured with the layout; frames only write
+transforms and opacities, and nothing runs once settled. When the hero is out of view the
+dock takes its scroll position at once. Other pages, phones, narrow windows, touch
+devices and reduced motion keep the wordmark as it is.
+
+What home-page visitors see now: on wide screens with a mouse, the two-column hero with
+the ring in the right column (it keeps drifting and answers the pointer, and stays a ring
+while scrolling) and the name docking into the wordmark on scroll; across the 900px
+breakpoint, the ring and the band carried across the page into each other; at 900px and
+below or on touch devices, the 110–150px band that a finger parts; under reduced motion,
+a static ring and the wordmark as on other pages.
 
 The concept is abstract, inspired by overlapping curves and interference. It is not
 a physical simulation or data plot. The canvas is decorative and hidden from the

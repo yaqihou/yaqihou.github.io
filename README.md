@@ -100,12 +100,15 @@ The homepage’s canvas is an abstract field study inspired by overlapping curve
 and interference, not a physical simulation or a research result. The composition
 moves gently on its own. A compact cursor contact pushes flexible thread segments; connected, damped
 springs carry the bend and momentum along each strand before it settles. On wide screens
-with a mouse, scrolling through the hero (about 720px) first drops the ring into a strip
-below the text row, then the intro and links dissolve into paired threads that circle each
-other across to the right column beside the name and settle back into text (about 245px of
-scrolling), while the strip opens into a full-width band; name, text and band end centred
-as one group. One smoothed scroll progress (settling in about 0.4 seconds) drives both, so
-scrolling up plays it backwards, and a focused link holds the text readable.
+with a mouse the ring stays in the hero's right column while scrolling. As the name
+scrolls up under the header, its other letters fold away and Y, H and the period glide
+into the header's "yh." wordmark, shrinking and turning lowercase, and lift back out when
+scrolling up; the wordmark is faint on the home page while the name shows
+(`FEATURES.nameDock` in `assets/js/field.js`).
+A scroll-driven hero sequence also exists but is switched off (`FEATURES.scrollHero`):
+scrolling through the hero drops the ring into a strip that opens into a full-width band,
+while the intro and links dissolve into paired threads that cross to the right column
+beside the name, all driven by one smoothed scroll progress.
 Drawing continues when focus changes and stops while the artwork is offscreen.
 Browsers may throttle hidden tabs; ambient motion follows elapsed time on return.
 Reduced-motion visitors get a static composition and today's hero layout. At widths of

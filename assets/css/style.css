@@ -114,6 +114,11 @@ p { margin-bottom: 1.3em; }
 .home-hero.field-scroll::after { content: ''; grid-column: 1 / -1; height: var(--field-reserve, 0px); }
 .field-scroll .field-art canvas { position: absolute; z-index: -1; left: var(--field-x); top: var(--field-y); width: var(--field-width); height: var(--field-height); pointer-events: none; }
 .field-scroll :is(.hero-intro, .hero-links, .hero-resources, h1, .hero-role) { will-change: transform, opacity; }
+/* The name docking into the header wordmark: fixed copies of its letters (field.js). */
+.name-dock { position: fixed; inset: 0; z-index: 11; pointer-events: none; }
+.name-dock span { position: absolute; left: 0; top: 0; transform-origin: 0 0; white-space: pre; }
+.name-dock .name-dock-accent { color: var(--accent); }
+.wordmark:focus-visible { opacity: 1 !important; }
 .home-bridge { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; background: var(--surface); padding: 66px max(40px, calc((100vw - var(--page-width)) / 2)); }
 .home-bridge h2 { margin-bottom: 0; }
 .home-bridge p { max-width: 51ch; }
@@ -490,7 +495,7 @@ html.theme-switching::view-transition-new(root) { animation: theme-in 520ms var(
 }
 @media print {
   .career-timeline li.timeline-current .timeline-node::before { display: none; }
-  .site-header, .site-footer, .contents, .field-figure, .field-transition, .theme-toggle, .menu-toggle { display: none; }
+  .site-header, .site-footer, .contents, .field-figure, .field-transition, .name-dock, .theme-toggle, .menu-toggle { display: none; }
   :root { --bg: white; --ink: black; --muted: #333; --accent: #333; --line: #bbb; }
   body { font-size: 11pt; }
   .reading-layout, .home-hero { display: block; }
