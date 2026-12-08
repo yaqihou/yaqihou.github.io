@@ -11,15 +11,14 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGES = (
     "index.html", "aboutme.html", "professional.html", "research.html",
     "publications.html", "404.html",
-    "jekyll/update/2020/02/19/welcome-to-jekyll.html",
 )
 ALIASES = tuple(f"{name}/index.html" for name in (
     "aboutme", "professional", "research", "publications",
 ))
 PUBLIC_FILES = PAGES + ALIASES + (
-    "feed.xml", "CNAME", ".nojekyll", "assets/css/style.css",
+    "CNAME", ".nojekyll", "assets/css/style.css",
     "assets/js/navigation.js", "assets/js/theme.js", "assets/js/field.js", "assets/js/research.js", "CV/Yaqi-Hou-CV-Academia.pdf",
-    "CV/Yaqi-Hou-CV-Industry.pdf", "licenses/slate-CC0.txt",
+    "CV/Yaqi-Hou-CV-Industry.pdf",
     "licenses/afacad-OFL.txt", "licenses/publicsans-OFL.txt",
 )
 

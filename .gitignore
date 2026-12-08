@@ -1,17 +1,19 @@
-_site
-.sass-cache
-.jekyll-cache
-.jekyll-metadata
-vendor
-/.emacsbackup/
-**/.emacsbackup/
-.claude/
-.agents/
+# Local notes and agent context (kept on this machine only)
 docs-dev/
 CLAUDE.md
+.claude/
+.agents/
 skills-lock.json
-__pycache__/
 /.impeccable/review/
 /.impeccable/surfaces/
 /.impeccable/mocks/
 /.impeccable/build/
+
+# Local tool configs (contain account and project ids)
+.codex/
+.veans.yml
+
+# Editor and Python leftovers
+/.emacsbackup/
+**/.emacsbackup/
+__pycache__/

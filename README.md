@@ -16,7 +16,6 @@ package installation is required.
 - `assets/fonts/`: self-hosted Afacad and Public Sans, with licenses under `licenses/`.
 - `assets/img/`, `assets/images/`, and `CV/`: images and downloadable CVs.
 - `404.html`: custom error page.
-- `feed.xml` and `jekyll/update/2020/02/19/welcome-to-jekyll.html`: preserved historical feed and post.
 
 Each page contains its complete markup, including navigation and footer. Edit
 those shared sections in each page when needed. Content and native disclosures remain usable without
@@ -45,7 +44,7 @@ session instead of opening a terminal window. `--port 0` selects an available
 port and prints its URL. This local preview is separate from the public site.
 The preview copies public files into a temporary directory and serves that copy;
 it does not render or compile anything. Restart it after edits. Repository files,
-local notes, and unpublished CV variants are excluded. The temporary copy is
+local notes, and anything not on the allowlist are excluded. The temporary copy is
 removed when the server stops. No Python packages are needed.
 
 ## Publish
@@ -62,8 +61,8 @@ Keep both files at the publishing root alongside `index.html` and `404.html`.
 No custom build workflow or Python runtime is needed on GitHub Pages. See
 [GitHub's static-file publishing documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site).
 
-To deploy, commit the migrated pages, assets, redirect directories, `.nojekyll`,
-and removal of the former build sources, then push to `main`. Local untracked
+To deploy, commit the pages, assets, redirect directories, `.nojekyll` and `CNAME`,
+then push to `main`. Local untracked
 files are not deployed until committed and pushed. Review the selected files:
 the preview's public-file allowlist only controls the local preview, not GitHub
 Pages. Any additional files committed to the publishing source may be public.
@@ -71,20 +70,15 @@ After the Pages deployment succeeds, check the live homepage, extensionless
 links, CV downloads, and a missing URL for the custom 404.
 
 For another static host, upload the public pages, redirect directories, `assets/`,
-the published CVs, `feed.xml`, and `404.html`. Configure the host to use `404.html`
+the published CVs, and `404.html`. Configure the host to use `404.html`
 for missing paths. The site expects to be hosted at the domain root.
 
-## Migration notes
+## History
 
-The current Jekyll sources were rendered once to preserve their content and
-styles. The resulting HTML and CSS are now the editable source of truth.
-The later redesign replaces the former theme's CSS with a custom design. Original
-image assets and their CC0 license remain in the repository. Historical blog text mentioning Jekyll is content,
-not a build dependency. The obsolete “Powered by Jekyll” footer credit was removed.
-
-Navigation links in the legacy post/error page now use absolute site paths.
-Feed and legacy SEO URLs include the custom domain's HTTPS scheme. The favicon now uses the site's `yh` monogram.
-The original Markdown, layouts, and build configuration remain in Git history.
+The site began as a Jekyll site. Its pages were rendered once to plain HTML, then
+redesigned; the Jekyll sources, theme images, the 2020 sample post and its feed were
+removed in December 2026 and remain only in Git history. There is no feed until the
+first post: a hand-written Atom `feed.xml` will return with it.
 
 ## Design and behavior
 
@@ -127,7 +121,8 @@ Career dates and titles were checked against the LinkedIn profile on September 1
 role is Lead Quantitative Analytics Specialist, VP, from September 2026. Keep the
 homepage, About page, and career timeline in sync when changing the current role.
 Professional content was updated in September 2026 using
-`CV/Yaqi-Hou-CV-Quant-ver-20260511.pdf` and the owner's current role description.
+the May 2026 CV (now published as `CV/Yaqi-Hou-CV-Industry.pdf`) and the owner's
+current role description.
 The Work, Home, and About pages reflect the Model and AI Solutions (MAIS) team,
 AI solutions and adoption, advanced analytics, and working-group leadership.
 The owner's current description takes precedence over the older title and team

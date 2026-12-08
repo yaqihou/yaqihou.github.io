@@ -1,8 +1,7 @@
-"""Check public routes, local links/assets, the feed, and optional migration parity."""
+"""Check public routes, local links and assets, the feed (if any), and that no build sources return."""
 
 import argparse
 from html.parser import HTMLParser
-from pathlib import Path
 import re
 from urllib.parse import unquote, urljoin, urlsplit
 import xml.etree.ElementTree as ET
@@ -33,17 +32,8 @@ def resolve(url):
     return path
 
 
-def content(source):
-    match = re.search(r'<main\b.*?</main>', source, re.S)
-    if not match:
-        match = re.search(r'<section id="main_content".*?</section>', source, re.S)
-    return "\n".join(line.rstrip() for line in match.group(0).splitlines()) if match else None
-
-
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--baseline", type=Path, help="Optional fresh pre-migration Jekyll output")
-    args = parser.parse_args()
+    argparse.ArgumentParser(description=__doc__).parse_args()
     errors = []
     marker = ROOT / ".nojekyll"
     if not marker.is_file() or marker.read_bytes() != b"":
@@ -75,33 +65,19 @@ def main():
     for asset in re.findall(r'url\([\'\"]?([^\)\'\"]+)', css):
         if not urlsplit(asset).scheme and not resolve(urljoin("/assets/css/style.css", asset)).is_file():
             errors.append(f"CSS: missing asset {asset}")
-    feed = ET.parse(ROOT / "feed.xml")
-    ns = {"a": "http://www.w3.org/2005/Atom"}
-    for link in feed.findall(".//a:link", ns):
-        href = link.attrib["href"]
-        if not href.startswith("https://yaqihou.com/") or not resolve(href).is_file():
-            errors.append(f"Invalid feed link: {href}")
-    for name in ("Gemfile", "Gemfile.lock", "_config.yml", "_layouts", "_includes", "_posts", "_data", "assets/css/style.scss"):
+    if (ROOT / "feed.xml").is_file():
+        feed = ET.parse(ROOT / "feed.xml")
+        ns = {"a": "http://www.w3.org/2005/Atom"}
+        for link in feed.findall(".//a:link", ns):
+            href = link.attrib["href"]
+            if not href.startswith("https://yaqihou.com/") or not resolve(href).is_file():
+                errors.append(f"Invalid feed link: {href}")
+    for name in ("Gemfile", "Gemfile.lock", "_config.yml", "_layouts", "_includes", "_posts", "_data", "assets/css/style.scss", "jekyll"):
         if (ROOT / name).exists():
             errors.append(f"Obsolete build source remains: {name}")
-    if args.baseline:
-        for name in PAGES:
-            before = content((args.baseline / name).read_text())
-            after = content((ROOT / name).read_text())
-            if before is None or before != after:
-                errors.append(f"Page content differs from baseline: {name}")
-        for name in ("assets/css/style.css", "CV/Yaqi-Hou-CV-Academia.pdf", "CV/Yaqi-Hou-CV-Industry.pdf"):
-            if (ROOT / name).read_bytes() != (args.baseline / name).read_bytes():
-                errors.append(f"Asset differs from baseline: {name}")
-        for directory in ("assets/img", "assets/images"):
-            for path in (args.baseline / directory).iterdir():
-                if path.read_bytes() != (ROOT / directory / path.name).read_bytes():
-                    errors.append(f"Image differs from baseline: {path.name}")
     if errors:
         raise SystemExit("\n".join(errors))
-    print(f"PASS: {len(PAGES)} pages, {len(ALIASES)} aliases, local links/anchors, CSS assets, feed, and build removal.")
-    if args.baseline:
-        print("PASS: seven page content regions match the baseline (ignoring trailing whitespace); CSS, published CVs, and original images match byte for byte.")
+    print(f"PASS: {len(PAGES)} pages, {len(ALIASES)} aliases, local links/anchors, CSS assets, feed, no build sources.")
 
 
 if __name__ == "__main__":
