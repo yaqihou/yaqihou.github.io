@@ -78,7 +78,10 @@ class LiveHandler(Handler):
     """Serve the working copy directly, limited to the public files, and reload pages on change."""
 
     def end_headers(self):
-        self.send_header("Cache-Control", "no-store")
+        # Fonts never change while editing: cache them, so pages don't flash the fallback
+        # font on every navigation. Everything else is always fetched fresh.
+        fonts = self.path.split("?", 1)[0].startswith("/assets/fonts/")
+        self.send_header("Cache-Control", "max-age=3600" if fonts else "no-store")
         super().end_headers()
 
     def send_bytes(self, body, content_type):
