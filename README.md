@@ -99,11 +99,18 @@ transition colors. Reduced-motion preferences remove both effects.
 The homepage’s canvas is an abstract field study inspired by overlapping curves
 and interference, not a physical simulation or a research result. The composition
 moves gently on its own. A compact cursor contact pushes flexible thread segments; connected, damped
-springs carry the bend and momentum along each strand before it settles. The canvas itself does not move.
+springs carry the bend and momentum along each strand before it settles. On wide screens
+with a mouse, scrolling through the hero (about 720px) first drops the ring into a strip
+below the text row, then the intro and links dissolve into paired threads that circle each
+other across to the right column beside the name and settle back into text (about 245px of
+scrolling), while the strip opens into a full-width band; name, text and band end centred
+as one group. One smoothed scroll progress (settling in about 0.4 seconds) drives both, so
+scrolling up plays it backwards, and a focused link holds the text readable.
 Drawing continues when focus changes and stops while the artwork is offscreen.
 Browsers may throttle hidden tabs; ambient motion follows elapsed time on return.
-Reduced-motion visitors get a static composition. At widths of 900px or less and on
-touch/coarse-pointer devices the same canvas becomes a wide band of threads bent slowly by
+Reduced-motion visitors get a static composition and today's hero layout. At widths of
+900px or less and on touch/coarse-pointer devices the same canvas becomes a short wide band
+(110–150px) of threads bent slowly by
 two-source interference; a finger or pressed mouse parts the threads it touches by about
 one thread gap, the bend spreads to a few neighbours and settles, while a hovering mouse only
 brushes them. Resizing across the 900px breakpoint carries the shape across the page as the

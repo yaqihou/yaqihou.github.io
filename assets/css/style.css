@@ -106,6 +106,14 @@ p { margin-bottom: 1.3em; }
 .field-art canvas { display: block; width: 100%; height: 100%; }
 /* Carries the field across the page while it changes between ring and band (field.js). */
 .field-transition { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+/* Desktop with motion: scrolling unfolds the ring into a band below the text row while
+   the intro moves beside the name (field.js sets the class, the measurements and, only if
+   the final group is taller than the hero, a reserve row). One canvas, behind the text,
+   spans the ring's square and the band's box. */
+.home-hero.field-scroll { position: relative; isolation: isolate; min-height: 0; row-gap: 0; }
+.home-hero.field-scroll::after { content: ''; grid-column: 1 / -1; height: var(--field-reserve, 0px); }
+.field-scroll .field-art canvas { position: absolute; z-index: -1; left: var(--field-x); top: var(--field-y); width: var(--field-width); height: var(--field-height); pointer-events: none; }
+.field-scroll :is(.hero-intro, .hero-links, .hero-resources, h1, .hero-role) { will-change: transform, opacity; }
 .home-bridge { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; background: var(--surface); padding: 66px max(40px, calc((100vw - var(--page-width)) / 2)); }
 .home-bridge h2 { margin-bottom: 0; }
 .home-bridge p { max-width: 51ch; }
@@ -332,7 +340,7 @@ html.theme-switching::view-transition-new(root) { animation: theme-in 520ms var(
 .disclosure-control:hover { background: var(--line); }
 @media (max-width: 900px), (pointer: coarse) {
   /* The ring field becomes a wide band of threads under the hero text. */
-  .field-art { aspect-ratio: auto; height: clamp(150px, 38vw, 240px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  .field-art { aspect-ratio: auto; height: clamp(110px, 30vw, 150px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
   .field-art canvas { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
   .home-hero { grid-template-columns: 1fr; min-height: 0; }
   .hero-copy { max-width: 700px; }
@@ -486,6 +494,7 @@ html.theme-switching::view-transition-new(root) { animation: theme-in 520ms var(
   :root { --bg: white; --ink: black; --muted: #333; --accent: #333; --line: #bbb; }
   body { font-size: 11pt; }
   .reading-layout, .home-hero { display: block; }
+  .hero-copy > * { transform: none !important; opacity: 1 !important; }
   .detail-page, .prose { max-width: none; margin: 0; }
   .page-heading { padding-top: 0; }
   .prose details > * { display: block !important; }

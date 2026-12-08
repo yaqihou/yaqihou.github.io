@@ -186,7 +186,7 @@ The site uses no box shadows. Depth comes from pale tonal bands, fine borders, a
 
 Primary actions and code blocks have small corners; disclosure controls use a slightly smaller radius. Theme and menu controls use pill silhouettes. Content rows remain square and open. Borders are generally a single pixel; keyboard focus is a separate accent outline (3px) offset by (5px).
 
-The artwork floats directly on the page background, without a frame or colored backdrop. At 900px and below, and on touch or coarse-pointer devices, it becomes a full-bleed band under the hero text whose edges fade out. Directional icons are inline stroked SVG; disclosure chevrons are drawn with CSS borders.
+The artwork floats directly on the page background, without a frame or colored backdrop. On wide screens with a mouse, scrolling unfolds it into a short full-bleed band under the hero's text row. At 900px and below, and on touch or coarse-pointer devices, it becomes a full-bleed band under the hero text whose edges fade out. Directional icons are inline stroked SVG; disclosure chevrons are drawn with CSS borders.
 
 ## Components
 
@@ -222,13 +222,13 @@ The cursor contacts a compact region (6.5% of the shorter canvas dimension),
 pushing across each strand's tangent and transferring some stroke momentum.
 Swept contact catches fast strokes; tension propagates each bend, and damping
 settles the release. This is a stylized spring model, not a scientific simulation.
-The canvas and its container stay fixed. There is no caption or pause label.
+There is no caption or pause label.
 Focus loss releases cursor contact without stopping ambient motion. Browsers can
 throttle hidden tabs; elapsed time preserves the ambient phase on return. Drawing
 stops offscreen. Reduced motion keeps the drawing static. Widths of 900px and
 below, touch devices, and coarse pointers get the band below instead.
 
-On those screens the field becomes a wide band (150–240px tall, edge to edge with
+On those screens the field becomes a wide band (110–150px tall, 30% of the viewport width, edge to edge with
 12% faded margins) of 9–17 horizontal threads, the lowest three in olive. Two
 coherent point sources sit just below the band; the threads rise and fall with the
 sum of their circular waves, so the hyperbolic fringes of two-source interference
@@ -265,6 +265,53 @@ flattens onto its outward arc. The overlay follows scrolling and hands off to th
 canvas at the end. Crossing back mid-way starts again from the shape on screen. There is
 no transition on first load, under reduced motion, or when neither the old nor the new
 position is in view.
+
+On the home page, on wide screens with a mouse and with motion allowed, scrolling
+re-lays out the hero. Raw progress runs linearly from 0 at the top of the page to 1 after
+scrolling 105% of the hero's height (at least 600px; about 720px at 1280–1440px wide). A
+critically damped spring (rate 14/s, within 2% in about 0.4 seconds, stepped exactly from
+the single frame loop and asleep once settled) carries the shown progress toward it, so a
+fling plays every stage in order and a reversal retraces the same path. Both movements
+read this one value, in a fixed order, so the ring and the text never meet:
+
+- **Shape, 0–0.38.** Each strand falls (sine easing, staggered by 12% from the inner
+  strand outward) and flattens into a short strip under the right column, clearing the
+  column before the text arrives.
+- **Shape, 0.3–1.** The strip opens rightwards (0.3–0.9, staggered by 15%), then leftwards
+  under the text's old place (0.74–1, staggered by 6%, joined over a 160px seam), into a
+  band (8% of the viewport width, 100–130px tall) spanning the page edge to edge,
+  its ends faded over 12% as on phones.
+- **Text, 0.4–0.8.** The intro, links and resources move into the right column (below).
+
+At the end the name, the moved text and the band form one group: the band sits 48px
+below the taller of the name and the moved text, and the group is centred in the hero's
+height, the name moving down to its top (about 35px at 1440px). The hero keeps its height
+(689px at 1440px, as without the effect); a reserve row is added only if the group is
+taller than the hero. The shape keeps its drift, waves and spring contact throughout; at
+the end the band takes pointer input like the phone band. One canvas (at most 1.5× device
+pixels), behind the text and transparent to pointer events, covers the ring's square and
+the band's box; contact is read from the whole hero. Both layouts are measured once (on
+load, resize and font load), so nothing reflows while scrolling.
+
+The text turns into threads as a function of progress, so scrolling back plays it
+backwards. Each line of the intro and each link fades out over a thread drawn along its
+baseline (in olive for the button); the thread curls into a wobbling loop (16–24px) and
+travels with a partner (pieces pair in reading order; pairs staggered by 4%): the two
+circle each other once around their shared centre, drawn in to 22px mid-flight, so their
+paths cross. Each pair's centre runs level out of the old place, under the name, through a
+gate between the name's text and the right column (midway between the name's final bottom
+and the strip; alternate pairs pass 8px higher or lower, so pairs cross too), and level
+into the new place, on two Hermite arcs at even speed; a soft floor keeps every loop 10px
+clear of the strip. The thread opens along its new baseline as the text fades in. Fades
+take 15% of the text's progress at each end, so the text is unreadable (opacity below
+one half) for about 34% of the range, about 245px of scrolling. The elements only receive
+a transform and an opacity, so links stay real links in their DOM and focus order. While
+keyboard focus is in a moved block, progress heads for the nearer end of the text's
+movement (0.4 or 0.8) instead of the scroll position, without scrolling the page. On load,
+and on coming back into view, progress takes the scroll position at once. In development,
+a sweep over progress (both directions, steps of 0.005) checks that no ring or band ink
+falls inside the visible text's boxes or the loops' boxes, and that no loop crosses the
+name. Reduced motion keeps today's two-column hero with a static ring.
 
 The concept is abstract, inspired by overlapping curves and interference. It is not
 a physical simulation or data plot. The canvas is decorative and hidden from the

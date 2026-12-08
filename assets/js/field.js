@@ -7,6 +7,12 @@
   if (!ctx) return;
   const desktopWidth = matchMedia('(min-width: 901px)');
   const coarsePointer = matchMedia('(pointer: coarse)');
+  // On the home page the hero re-lays out as the visitor scrolls; see "Scroll" below.
+  const hero = canvas.closest('.home-hero');
+  const art = canvas.parentElement;
+  const heading = hero?.querySelector('.hero-copy h1');
+  const moving = ['.hero-intro', '.hero-links', '.hero-resources'].map(selector => hero?.querySelector(selector));
+  const scroll = { on: false, progress: -1, velocity: 0, range: 1, focused: false, shift: { x: 0, y: 0 }, lower: 0, ring: null, band: null };
   let width = 0;
   let height = 0;
   let paths = [];
@@ -25,10 +31,18 @@
   let bandTime = 0;
   let threads = [];
   let waveY = new Float64Array(0);
+  // Where the ring's square and the band's box sit in the canvas. On the desktop home page
+  // one canvas covers both; elsewhere each fills the canvas.
+  let ring = { x: 0, y: 0, size: 0 };
+  let band = { x: 0, y: 0, width: 0, height: 0 };
+  let dirty = null; // the region the last frame drew, so a large canvas clears only that
   // A mode change morphs the old shape into the new one; see the transition section below.
   let morph = null;
   const STRANDS = 46;
   const HOVER = .3;
+  const ease = e => e < .5 ? 4 * e * e * e : 1 - (2 - 2 * e) ** 3 / 2;
+  const clamp = value => Math.max(0, Math.min(1, value));
+  const soft = e => (1 - Math.cos(Math.PI * e)) / 2; // gentler than `ease`: peak speed 1.6× the mean
 
   function canDraw() {
     return visible && width > 0 && height > 0;
@@ -59,12 +73,26 @@
     paint();
   }
   function paint(dt = 0) {
-    if (morph) drawMorph();
-    else if (mode === 'band') drawBand(dt); else draw(dt);
+    if (morph) return drawMorph();
+    if (mode === 'band') return drawBand(dt);
+    // Text threads can be anywhere in the hero: clear all of it while they show, and once after.
+    const a = textAt(), threading = a > 0 && a < 1;
+    if (threading || text.drawn) dirty = null;
+    text.drawn = threading;
+    const p = progress();
+    if (p <= 0) draw(dt); else if (p >= 1) drawBand(dt); else drawScroll(dt);
+    drawText();
   }
+  function wipe(box) {
+    const d = dirty || { x: 0, y: 0, w: width, h: height };
+    const x = Math.min(d.x, box.x), y = Math.min(d.y, box.y);
+    ctx.clearRect(x, y, Math.max(d.x + d.w, box.x + box.w) - x, Math.max(d.y + d.h, box.y + box.h) - y);
+    dirty = box;
+  }
+  function whole() { return { x: 0, y: 0, w: width, h: height }; }
   function makeBand() {
-    bandThreads = Math.max(9, Math.min(17, Math.round(height / 13)));
-    bandPoints = Math.max(48, Math.min(128, Math.round(width / 5)));
+    bandThreads = Math.max(9, Math.min(17, Math.round(band.height / 13)));
+    bandPoints = Math.max(48, Math.min(128, Math.round(band.width / 5)));
     // Each thread is a string of vertical springs; only `dy` and `vy` are used.
     threads = Array.from({ length: bandThreads }, () => ({
       dy: new Float64Array(bandPoints + 1), vy: new Float64Array(bandPoints + 1), moving: false,
@@ -76,13 +104,13 @@
   // breathe. A picture of interference, not a solver.
   function bandWave() {
     const t = bandTime;
-    const half = width * (.16 + .04 * Math.sin(t * .045));
-    const centre = width * (.5 + .05 * Math.sin(t * .028));
+    const half = band.width * (.16 + .04 * Math.sin(t * .045));
+    const centre = band.width * (.5 + .05 * Math.sin(t * .028));
     return {
-      k: Math.PI * 2 / Math.max(36, Math.min(width, 560) * .13),
+      k: Math.PI * 2 / Math.max(36, Math.min(band.width, 560) * .13),
       wt: .45 * t,
-      gap: height / (bandThreads + 1.5), // extra room below: the deepest threads swing furthest
-      s1: centre - half, s2: centre + half, sy: height * 1.2,
+      gap: band.height / (bandThreads + 1.5), // extra room below: the deepest threads swing furthest
+      s1: centre - half, s2: centre + half, sy: band.height * 1.2,
     };
   }
   function threadY(wave, line, x) {
@@ -92,17 +120,21 @@
     const amplitude = wave.gap * (.26 + .28 * (line + 1) / bandThreads);
     const r1 = Math.sqrt((x - wave.s1) * (x - wave.s1) + dy2);
     const r2 = Math.sqrt((x - wave.s2) * (x - wave.s2) + dy2);
-    return baseY + amplitude * (Math.sin(wave.k * r1 - wave.wt) + Math.sin(wave.k * r2 - wave.wt));
+    return band.y + baseY + amplitude * (Math.sin(wave.k * r1 - wave.wt) + Math.sin(wave.k * r2 - wave.wt));
   }
-  function drawBand(dt = 0) {
+  // With `stroke` false the threads only move; the scroll blend draws them.
+  function drawBand(dt = 0, stroke = true) {
     if (!canDraw()) return;
-    ctx.clearRect(0, 0, width, height);
-    ctx.lineWidth = .85;
+    const area = scroll.on ? { x: 0, y: band.y - 24, w: width, h: band.height + 48 } : whole();
+    if (stroke) {
+      wipe(area);
+      ctx.lineWidth = .85;
+    }
     const wave = bandWave();
-    const spacing = width / bandPoints;
+    const spacing = band.width / bandPoints;
     const count = bandPoints + 1;
     // A soft contact about three thread gaps in radius, so a touch carries to its neighbours.
-    const radius = Math.max(30, Math.min(52, height * .22));
+    const radius = Math.max(30, Math.min(52, band.height * .22));
     const contactLeft = Math.min(pointer.x, pointer.previousX) - radius;
     const contactRight = Math.max(pointer.x, pointer.previousX) + radius;
     const contactTop = Math.min(pointer.y, pointer.previousY) - radius;
@@ -111,14 +143,14 @@
     const sweepY = pointer.y - pointer.previousY;
     const sweepSquared = sweepX * sweepX + sweepY * sweepY;
     const speedScale = dt ? Math.min(1 / dt, 600 / (Math.sqrt(sweepSquared) || 1)) : 0;
-    const first = Math.max(0, Math.floor(contactLeft / spacing));
-    const lastPoint = Math.min(count - 1, Math.ceil(contactRight / spacing));
+    const first = Math.max(0, Math.floor((contactLeft - band.x) / spacing));
+    const lastPoint = Math.min(count - 1, Math.ceil((contactRight - band.x) / spacing));
     for (let line = 0; line < bandThreads; line++) {
       const thread = threads[line];
       const { dy, vy } = thread;
       for (let i = 0; i < count; i++) waveY[i] = threadY(wave, line, i * spacing);
       // Reject whole threads whose swing cannot reach the contact.
-      const baseY = wave.gap * (line + 1);
+      const baseY = band.y + wave.gap * (line + 1);
       const touched = pointer.active && first <= lastPoint &&
         baseY + wave.gap * 1.2 + 12 >= contactTop && baseY - wave.gap * 1.2 - 12 <= contactBottom;
       // The same damped springs as the rings, pinned at both ends; sleeping threads cost nothing.
@@ -129,7 +161,7 @@
           const prev = i ? dy[i - 1] : 0, next = i < count - 1 ? dy[i + 1] : 0;
           let ay = -55 * dy[i] + 450 * (prev + next - 2 * dy[i]) - 10 * vy[i];
           if (touched && i >= first && i <= lastPoint) {
-            const px = i * spacing, py = waveY[i] + dy[i];
+            const px = band.x + i * spacing, py = waveY[i] + dy[i];
             if (py >= contactTop && py <= contactBottom) {
               const along = sweepSquared ? Math.max(0, Math.min(1,
                 ((px - pointer.previousX) * sweepX + (py - pointer.previousY) * sweepY) / sweepSquared)) : 1;
@@ -159,20 +191,33 @@
         }
         if (!thread.moving) { dy.fill(0); vy.fill(0); }
       }
+      if (!stroke) continue;
       const isAccent = line >= bandThreads - 3;
       ctx.strokeStyle = isAccent ? accent : ink;
       ctx.globalAlpha = isAccent ? .8 : .72;
       ctx.beginPath();
       for (let i = 0; i < count; i++) {
         const y = waveY[i] + dy[i];
-        if (i === 0) ctx.moveTo(0, y); else ctx.lineTo(i * spacing, y);
+        if (i === 0) ctx.moveTo(band.x, y); else ctx.lineTo(band.x + i * spacing, y);
       }
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
+    // The separator fades out at its ends, as the phone band does through its CSS mask.
+    if (stroke && scroll.on) {
+      const fade = ctx.createLinearGradient(band.x, 0, band.x + band.width, 0);
+      fade.addColorStop(0, 'rgba(0,0,0,0)');
+      fade.addColorStop(.12, '#000');
+      fade.addColorStop(.88, '#000');
+      fade.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.fillStyle = fade;
+      ctx.fillRect(area.x, area.y, area.w, area.h);
+      ctx.globalCompositeOperation = 'source-over';
+    }
   }
   function makePaths() {
-    const scale = Math.min(width, height) * .40;
+    const scale = ring.size * .40;
     // Cache the base geometry and harmonics; animate the threads, not the frame.
     paths = Array.from({ length: STRANDS }, (_, line) => {
       const u = line / 45;
@@ -183,8 +228,8 @@
         const x = Math.sin(t) * radius + .16 * Math.sin(t * 3 + u * 3);
         const y = Math.cos(t) * radius * .88 + .2 * Math.sin(t * 2 + u * 4);
         return [
-          width * .5 + (x * Math.cos(rotation) - y * Math.sin(rotation)) * scale,
-          height * .51 + (x * Math.sin(rotation) + y * Math.cos(rotation)) * scale,
+          ring.x + ring.size * .5 + (x * Math.cos(rotation) - y * Math.sin(rotation)) * scale,
+          ring.y + ring.size * .51 + (x * Math.sin(rotation) + y * Math.cos(rotation)) * scale,
           Math.sin(t * 3 + u * 3), Math.cos(t * 3 + u * 3),
           Math.sin(t * 2 + u * 4), Math.cos(t * 2 + u * 4),
         ];
@@ -215,14 +260,17 @@
     });
   }
   function drift() {
-    return [Math.min(width, height) * .40, Math.sin(phase), Math.cos(phase) - 1,
+    return [ring.size * .40, Math.sin(phase), Math.cos(phase) - 1,
       Math.sin(-phase * .8), Math.cos(-phase * .8) - 1];
   }
-  function draw(dt = 0) {
+  // With `stroke` false the strands only move; the scroll blend draws them.
+  function draw(dt = 0, stroke = true) {
     if (!canDraw()) return;
-    ctx.clearRect(0, 0, width, height);
-    ctx.lineWidth = .85;
-    const radius = Math.min(width, height) * .065;
+    if (stroke) {
+      wipe(scroll.on ? { x: ring.x - 48, y: ring.y - 48, w: ring.size + 96, h: ring.size + 96 } : whole());
+      ctx.lineWidth = .85;
+    }
+    const radius = ring.size * .065;
     const radiusSquared = radius * radius;
     const contactLeft = Math.min(pointer.x, pointer.previousX) - radius;
     const contactRight = Math.max(pointer.x, pointer.previousX) + radius;
@@ -288,6 +336,7 @@
         }
         if (!strand.moving) { dx.fill(0); dy.fill(0); vx.fill(0); vy.fill(0); }
       }
+      if (!stroke) return;
       ctx.strokeStyle = line > 36 ? accent : ink;
       ctx.globalAlpha = line > 36 ? .8 : .72;
       ctx.beginPath();
@@ -300,34 +349,25 @@
     });
   }
 
-  // Transition between ring and band. Either shape is written as 46 closed loops of
-  // 2 × LOOP points: a ring strand cut at its leftmost and rightmost points, or a band
-  // thread traced out and back. Strands share band threads (46 onto 9–17); the extras
-  // fade. The canvas moves and resizes at the breakpoint, so loops interpolate in page
-  // space on a fixed overlay, staggered from the inner strand outward: the rings travel
-  // and stretch open into threads, or the threads gather back into rings where the
-  // square now sits. Crossing back mid-way starts from the shape on screen.
+  // Shapes in common. Either shape is written as 46 closed loops of 2 × LOOP points: a
+  // ring strand cut at its leftmost and rightmost points, or a band thread traced out and
+  // back. Strands share band threads (46 onto 9–17); the extras fade. Loops interpolate
+  // point by point, staggered from the inner strand outward, so the rings stretch open
+  // into threads or gather back into rings. Both the desktop scroll and the breakpoint
+  // transition below are built on this.
   const LOOP = 128;
-  const STAGGER = .45;
-  const SPAN = .95;
-  let overlay = null;
-  let overlayContext = null;
-  let place = null; // the canvas's page position at the last frame
-  function locate() {
-    const box = canvas.getBoundingClientRect();
-    place = { left: box.left + scrollX, top: box.top + scrollY };
-    return box;
-  }
   function threadOf(strand) { return Math.min(bandThreads - 1, Math.floor(strand * bandThreads / STRANDS)); }
   function blankShape() {
     return Array.from({ length: STRANDS }, () => ({ points: new Float64Array(LOOP * 4), ink: 0, accent: 0, band: 0 }));
   }
-  // The live shape in page coordinates, given the canvas's page offset.
-  function fillShape(shape, left, top) {
-    if (mode === 'ring') {
-      const ambient = drift();
+  // One pure shape, offset by (left, top); `placed` skips re-placing strands drawn this frame.
+  function fillShape(shape, kind, left, top, placed) {
+    if (kind === 'ring') {
+      if (!placed) {
+        const ambient = drift();
+        strands.forEach((_, line) => placeStrand(line, ...ambient));
+      }
       shape.forEach((loop, line) => {
-        placeStrand(line, ...ambient);
         const { x, y, dx, dy, left: first, right } = strands[line];
         const n = x.length;
         const forward = (right - first + n) % n;
@@ -346,12 +386,16 @@
       return shape;
     }
     const wave = bandWave();
+    const spacing = band.width / bandPoints;
     shape.forEach((loop, strand) => {
       const line = threadOf(strand);
+      const { dy } = threads[line];
       for (let s = 0; s < LOOP; s++) {
-        const x = s / (LOOP - 1) * width, back = (LOOP * 2 - 1 - s) * 2;
-        loop.points[s * 2] = loop.points[back] = left + x;
-        loop.points[s * 2 + 1] = loop.points[back + 1] = top + threadY(wave, line, x);
+        const x = s / (LOOP - 1) * band.width, back = (LOOP * 2 - 1 - s) * 2;
+        const f = Math.min(bandPoints, x / spacing), i = Math.min(bandPoints - 1, Math.floor(f)), a = f - i;
+        loop.points[s * 2] = loop.points[back] = left + band.x + x;
+        loop.points[s * 2 + 1] = loop.points[back + 1] =
+          top + threadY(wave, line, x) + dy[i] * (1 - a) + dy[i + 1] * a;
       }
       // One strand per thread stays visible; the others fade onto it.
       const keep = !strand || threadOf(strand - 1) !== line;
@@ -362,17 +406,18 @@
     });
     return shape;
   }
-  function blend() {
-    const { from, to, now } = morph;
-    locate();
-    fillShape(to, place.left, place.top);
-    now.forEach((loop, strand) => {
-      let e = Math.max(0, Math.min(1, (morph.time - strand / (STRANDS - 1) * STAGGER) / SPAN));
-      e = e < .5 ? 4 * e * e * e : 1 - (2 - 2 * e) ** 3 / 2;
-      const a = from[strand], b = to[strand], out = loop.points;
-      for (let i = 0; i < out.length; i++) out[i] = a.points[i] * (1 - e) + b.points[i] * e;
-      for (const key of ['ink', 'accent', 'band']) loop[key] = a[key] * (1 - e) + b[key] * e;
+  // Interpolate shape a into b; `weights(strand)` gives the horizontal and vertical progress.
+  function mix(out, a, b, weights) {
+    out.forEach((loop, strand) => {
+      const [ex, ey] = weights(strand), from = a[strand], to = b[strand], p = loop.points;
+      for (let i = 0; i < p.length; i += 2) {
+        p[i] = from.points[i] * (1 - ex) + to.points[i] * ex;
+        p[i + 1] = from.points[i + 1] * (1 - ey) + to.points[i + 1] * ey;
+      }
+      const e = (ex + ey) / 2;
+      for (const key of ['ink', 'accent', 'band']) loop[key] = from[key] * (1 - e) + to[key] * e;
     });
+    return out;
   }
   function rgb(color) {
     ctx.fillStyle = color;
@@ -380,32 +425,12 @@
     return value[0] === '#' ? [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16)).join(',') :
       value.slice(value.indexOf('(') + 1, value.lastIndexOf(')')).split(',').slice(0, 3).join(',');
   }
-  function drawMorph() {
-    if (!width || !height) return;
-    ctx.clearRect(0, 0, width, height);
-    blend();
-    if (!overlay) {
-      overlay = document.createElement('canvas');
-      overlay.className = 'field-transition';
-      overlay.setAttribute('aria-hidden', 'true');
-      overlayContext = overlay.getContext('2d');
-      document.body.append(overlay);
-    }
-    const viewWidth = root.clientWidth, viewHeight = root.clientHeight;
-    const dpr = Math.min(devicePixelRatio || 1, mode === 'band' ? 1.5 : 2);
-    if (overlay.width !== Math.round(viewWidth * dpr) || overlay.height !== Math.round(viewHeight * dpr)) {
-      overlay.width = Math.round(viewWidth * dpr);
-      overlay.height = Math.round(viewHeight * dpr);
-    }
-    const c = overlayContext;
-    // Page to viewport, read every frame so scrolling mid-transition stays aligned.
-    c.setTransform(dpr, 0, 0, dpr, -scrollX * dpr, -scrollY * dpr);
-    c.clearRect(scrollX, scrollY, viewWidth, viewHeight);
+  function strokeLoops(c, loops) {
     c.lineWidth = .85;
     const tones = [[rgb(ink), 'ink'], [rgb(accent), 'accent']];
-    for (const loop of morph.now) {
+    for (const loop of loops) {
       const { points } = loop;
-      // The band's CSS edge fade, applied along each loop's own ends, so a thread arrives
+      // The band's edge fade, applied along each loop's own ends, so a thread arrives
       // faded and a ring's cut ends stay hidden until they meet.
       const x0 = points[0], y0 = points[1], x1 = points[LOOP * 2 - 2], y1 = points[LOOP * 2 - 1];
       const fade = Math.hypot(x1 - x0, y1 - y0) > 1 && loop.band > .01;
@@ -435,6 +460,307 @@
     }
     c.globalAlpha = 1;
   }
+
+  // Scroll. On wide screens with a mouse, the home page's hero re-lays out as the visitor
+  // scrolls through about its own height. Two movements share one progress value, in a
+  // fixed order, so they never meet. The shape (B): the ring falls and flattens into a short
+  // strip below the text row (progress 0–0.38), clearing the right column; the strip opens
+  // rightwards (0.3–0.9), then leftwards under the text's old place (0.74–1) into a
+  // full-width band. The text (A, 0.4–0.8): the intro, links and resources travel into the
+  // right column as threads (see "Text as threads"). At the end the name, the moved text
+  // and the band sit as one group, centred in the hero. Both layouts are measured once
+  // (load, resize, font load), so nothing reflows. Progress follows the scroll position
+  // through a critically damped spring, so a fling plays every stage in order and a
+  // reversal retraces the same path.
+  const A_START = .4, A_END = .8;
+  const FOLLOW = 14; // spring rate, 1/s: within 2% of the scroll position in about 0.4 s
+  const GAP = 48; // between the text row and the band, at the end
+  let scrollShape = null;
+  let parts = null;
+  const named = [heading, hero?.querySelector('.hero-role')].filter(Boolean);
+  function progress() { return scroll.on ? clamp(scroll.progress) : 0; }
+  function textAt() { return scroll.on ? clamp((progress() - A_START) / (A_END - A_START)) : 0; }
+  // A strand's fall, then the opening of its right part, then of its left part.
+  function stages(strand, p) {
+    const order = strand / (STRANDS - 1); // inner strands lead
+    return [
+      soft(clamp((p - order * .12) / .26)),
+      soft(clamp((p - .3 - order * .15) / .45)),
+      soft(clamp((p - .74 - order * .06) / .2)),
+    ];
+  }
+  // The shape the current mode and scroll position show, without a breakpoint transition.
+  function current(shape, left, top, placed) {
+    if (mode === 'band') return fillShape(shape, 'band', left, top);
+    const p = progress();
+    if (p <= 0) return fillShape(shape, 'ring', left, top, placed);
+    if (p >= 1) return fillShape(shape, 'band', left, top);
+    parts ||= [blankShape(), blankShape()];
+    const [from, to] = parts;
+    fillShape(from, 'ring', left, top, placed);
+    fillShape(to, 'band', left, top);
+    // Points bound for the left of the ring's square wait for the last stage; a 160px
+    // seam keeps each loop smooth where the two stages meet.
+    const seam = left + ring.x + 40;
+    shape.forEach((loop, strand) => {
+      const [fall, right, later] = stages(strand, p);
+      const a = from[strand].points, b = to[strand].points, out = loop.points;
+      for (let i = 0; i < out.length; i += 2) {
+        const open = right + (later - right) * clamp((seam - b[i]) / 160);
+        out[i] = a[i] + (b[i] - a[i]) * open;
+        out[i + 1] = a[i + 1] + (b[i + 1] - a[i + 1]) * fall;
+      }
+      // Once fallen, strands sharing a thread lie on one line: show one of them.
+      for (const key of ['ink', 'accent', 'band']) loop[key] = from[strand][key] + (to[strand][key] - from[strand][key]) * fall;
+    });
+    return shape;
+  }
+  function drawScroll(dt) {
+    if (!canDraw()) return;
+    // Springs keep moving under both shapes, so a touch carries through the blend.
+    draw(dt, false);
+    drawBand(dt, false);
+    scrollShape ||= blankShape();
+    current(scrollShape, 0, 0, true);
+    wipe(whole());
+    strokeLoops(ctx, scrollShape);
+  }
+  function measure() {
+    const on = !!hero && !!heading && moving.every(Boolean) && mode === 'ring' && !reducedMotion.matches;
+    hero?.classList.toggle('field-scroll', on);
+    scroll.on = on;
+    scroll.progress = -1;
+    scroll.velocity = 0;
+    text.shown = null;
+    text.pieces = [];
+    if (!on) {
+      applyText();
+      return;
+    }
+    // Offsets ignore transforms, so these read the same at any scroll position; the text's
+    // line boxes do not, so its transforms come off while it is measured.
+    for (const block of [...moving, ...named]) block.style.transform = '';
+    hero.style.setProperty('--field-reserve', '0px');
+    const [intro, , resources] = moving;
+    const style = getComputedStyle(hero);
+    const contentTop = parseFloat(style.paddingTop) || 0;
+    const contentHeight = hero.clientHeight - contentTop - (parseFloat(style.paddingBottom) || 0);
+    const heroLeft = Math.round(hero.getBoundingClientRect().left);
+    // The end: the name with the moved text beside it, the band below, centred as a group.
+    const nameTop = heading.offsetTop, role = named.at(-1);
+    const row = Math.max(role.offsetTop + role.offsetHeight - nameTop,
+      resources.offsetTop + resources.offsetHeight - intro.offsetTop);
+    const bandHeight = Math.round(Math.max(100, Math.min(130, root.clientWidth * .08)));
+    const group = row + GAP + bandHeight;
+    hero.style.setProperty('--field-reserve', `${Math.max(0, Math.ceil(group - contentHeight))}px`);
+    const groupTop = Math.round(contentTop + Math.max(0, contentHeight - group) / 2);
+    const bandTop = groupTop + row + GAP;
+    const top = Math.min(art.offsetTop, groupTop) - 24;
+    const bottom = Math.max(art.offsetTop + art.offsetHeight, bandTop + bandHeight) + 24;
+    const box = { x: -heroLeft, y: top, width: root.clientWidth, height: bottom - top };
+    for (const key of ['x', 'y', 'width', 'height']) hero.style.setProperty(`--field-${key}`, `${box[key]}px`);
+    scroll.ring = { x: art.offsetLeft + heroLeft, y: art.offsetTop - top, size: art.offsetWidth };
+    scroll.band = { x: 0, y: bandTop - top, width: box.width, height: bandHeight };
+    scroll.shift = { x: art.offsetLeft - intro.offsetLeft, y: groupTop - intro.offsetTop };
+    scroll.lower = groupTop - nameTop;
+    scroll.range = Math.max(600, hero.offsetHeight * 1.05);
+    measureText();
+  }
+  // Where progress is heading: the scroll position, except that while a moved link has
+  // focus the text stays readable, at the nearer end of its movement.
+  function goal() {
+    const raw = clamp(scrollY / scroll.range);
+    const a = (raw - A_START) / (A_END - A_START);
+    if (scroll.focused && a > 0 && a < 1) return a < .5 ? A_START : A_END;
+    return raw;
+  }
+  // Step progress toward the goal: exact for a critically damped spring, so any frame
+  // time is stable. Snaps on load and while nobody can see it. True if anything moved.
+  function follow(dt) {
+    if (!scroll.on) return false;
+    const target = goal();
+    const e = scroll.progress - target, v = scroll.velocity;
+    if (scroll.progress < 0 || !visible || (Math.abs(e) < 2e-4 && Math.abs(v) < 2e-3)) {
+      if (!e && !v) return false;
+      scroll.progress = target;
+      scroll.velocity = 0;
+    } else {
+      const c = v + FOLLOW * e, decay = Math.exp(-FOLLOW * dt);
+      scroll.progress = target + (e + c * dt) * decay;
+      scroll.velocity = (v - FOLLOW * c * dt) * decay;
+    }
+    applyText();
+    return true;
+  }
+
+  // Text as threads. Each line of the intro, and each link below it, becomes a thread on its
+  // baseline as the text fades; the thread curls into a wobbling loop and travels with a
+  // partner, the two circling each other (so their paths cross) as their shared centre
+  // moves across, then opens along its new baseline as the text fades in there. A function
+  // of progress alone: scrolling back plays it backwards. Positions are measured with the
+  // layout; the frame loop only draws.
+  const FADE = .15; // share of the text's progress spent fading out (and, at the end, in)
+  const STEP = .04; // stagger between pairs
+  const ORBIT = 22; // pair partners' distance from their shared centre, mid-flight
+  const text = { pieces: [], gate: { x: 0, y: 0 }, shown: null, drawn: false };
+  function measureText() {
+    const box = canvas.getBoundingClientRect();
+    const pieces = [];
+    const add = (rect, tone, baseline) => {
+      if (rect.width < 2) return;
+      pieces.push({ x: rect.left - box.left + rect.width / 2, y: rect.top - box.top + rect.height * baseline, w: rect.width, tone });
+    };
+    const lines = document.createRange();
+    lines.selectNodeContents(moving[0]);
+    for (const rect of lines.getClientRects()) add(rect, 'ink', .78);
+    for (const link of [...moving[1].querySelectorAll('a'), ...moving[2].querySelectorAll('a')]) {
+      if (link.classList.contains('button-link')) {
+        add(link.getBoundingClientRect(), 'accent', .5);
+        continue;
+      }
+      const words = document.createRange();
+      words.selectNodeContents(link);
+      add(words.getBoundingClientRect(), 'ink', .82);
+    }
+    text.pieces = pieces;
+    // The gate the threads pass: between the name's text and the right column, midway
+    // between the name's final bottom and the strip.
+    let right = 0, bottom = 0;
+    for (const block of named) {
+      lines.selectNodeContents(block);
+      for (const rect of lines.getClientRects()) {
+        right = Math.max(right, rect.right - box.left);
+        bottom = Math.max(bottom, rect.bottom - box.top);
+      }
+    }
+    text.gate = { x: (right + scroll.ring.x) / 2, y: (bottom + scroll.lower + scroll.band.y) / 2 };
+  }
+  // DOM side: the text shows only at the ends, in the layout it belongs to; the name moves
+  // down to the group's top while the text is away.
+  function applyText() {
+    const a = textAt();
+    const opacity = a < .5 ? 1 - soft(clamp(a / FADE)) : soft(clamp((a - 1 + FADE) / FADE));
+    const moved = a < .5 ? '' : `translate(${scroll.shift.x}px, ${scroll.shift.y}px)`;
+    const lower = a ? scroll.lower * soft(clamp((a - .5) / .45)) : 0;
+    const name = lower ? `translateY(${lower.toFixed(2)}px)` : '';
+    const key = `${moved}|${opacity.toFixed(3)}|${name}`;
+    if (key === text.shown) return;
+    text.shown = key;
+    for (const block of moving) {
+      if (!block) continue;
+      block.style.transform = moved;
+      block.style.opacity = opacity < 1 ? opacity.toFixed(3) : '';
+    }
+    for (const block of named) block.style.transform = name;
+  }
+  // Where piece k is drawn at text progress `a`: centre, loop radius and curl. Also used by
+  // the overlap check in development.
+  function piecePlace(k, a) {
+    const { pieces } = text, piece = pieces[k], mate = pieces[k ^ 1];
+    const pairs = Math.ceil(pieces.length / 2), m = k >> 1;
+    const span = 1 - 2 * FADE - (pairs - 1) * STEP;
+    const u = clamp((a - FADE - m * STEP) / span);
+    const curl = u < .3 ? soft(u / .3) : u > .7 ? soft((1 - u) / .3) : 1;
+    const travel = soft(clamp((u - .2) / .6));
+    const { x: shiftX, y: shiftY } = scroll.shift;
+    // The pair's centre runs level out of the old place, under the name and through a gate
+    // between the name and the right column (above the strip), then level into the new
+    // place: two Hermite arcs, at even speed. Alternate pairs pass the gate a little higher
+    // or lower, so pairs cross too.
+    const sx = mate ? (piece.x + mate.x) / 2 : piece.x, sy = mate ? (piece.y + mate.y) / 2 : piece.y;
+    const ex = sx + shiftX, ey = sy + shiftY;
+    const gx = text.gate.x + (m - pairs / 2) * 6, gy = text.gate.y + (m % 2 ? 8 : -8);
+    const first = Math.hypot(gx - sx, gy - sy), f = first / (first + Math.hypot(ex - gx, ey - gy) || 1);
+    const length = Math.hypot(ex - sx, ey - sy);
+    const [s, x0, y0, x1, y1, t0x, t1x, t1y] = travel < f ?
+      [travel / f, sx, sy, gx, gy, f * length, f * (ex - sx), f * (ey - sy)] :
+      [(travel - f) / (1 - f), gx, gy, ex, ey, (1 - f) * (ex - sx), (1 - f) * length, 0];
+    const t0y = travel < f ? 0 : (1 - f) * (ey - sy);
+    const h00 = 2 * s ** 3 - 3 * s * s + 1, h10 = s ** 3 - 2 * s * s + s, h01 = 3 * s * s - 2 * s ** 3, h11 = s ** 3 - s * s;
+    let cx = h00 * x0 + h10 * t0x + h01 * x1 + h11 * t1x;
+    let cy = h00 * y0 + h10 * t0y + h01 * y1 + h11 * t1y;
+    // Partners keep their offset from the centre at both ends and circle once around it
+    // mid-flight, drawn in to ORBIT; a piece without a partner circles its own path.
+    const ox = piece.x - sx, oy = piece.y - sy, bump = Math.sin(Math.PI * travel);
+    const r = Math.hypot(ox, oy) * (1 - bump) + (mate ? ORBIT : ORBIT * .7) * bump;
+    const turn = (mate ? Math.atan2(oy, ox) : k) + Math.PI * 2 * travel * (m % 2 ? 1 : -1);
+    cx += r * Math.cos(turn);
+    cy += r * Math.sin(turn);
+    // A soft floor keeps every loop clear of the strip below.
+    const radius = Math.max(16, Math.min(24, piece.w / 16));
+    const floor = scroll.band.y - 10 - radius * 1.12;
+    cy = floor - 12 * Math.log1p(Math.exp((floor - cy) / 12));
+    return { x: cx, y: cy, radius, curl };
+  }
+  function drawText() {
+    const a = textAt();
+    if (a <= 0 || a >= 1 || !text.pieces.length) return;
+    const alpha = soft(clamp(Math.min(a, 1 - a) / FADE));
+    ctx.lineWidth = 1;
+    text.pieces.forEach((piece, k) => {
+      const { x: cx, y: cy, radius, curl } = piecePlace(k, a);
+      ctx.beginPath();
+      for (let i = 0; i < 48; i++) {
+        const f = i / 47, angle = -Math.PI + f * Math.PI * 2;
+        const r = radius * (1 + .12 * Math.sin(3 * angle + k + phase * 20));
+        const x = cx + (f - .5) * piece.w * (1 - curl) + Math.cos(angle) * r * curl;
+        const y = cy + Math.sin(angle) * r * curl;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = piece.tone === 'accent' ? accent : ink;
+      ctx.globalAlpha = alpha * (piece.tone === 'accent' ? .9 : .8);
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // Transition between ring and band when the layout crosses the breakpoint. The canvas
+  // moves and resizes, so loops interpolate in page space on a fixed overlay, staggered
+  // from the inner strand outward: the shape travels from where it was to where it lands
+  // while the real canvas stays blank. Crossing back mid-way starts from the shape on screen.
+  const STAGGER = .45;
+  const SPAN = .95;
+  let overlay = null;
+  let overlayContext = null;
+  let place = null; // the canvas's page position at the last frame
+  function locate() {
+    const box = canvas.getBoundingClientRect();
+    place = { left: box.left + scrollX, top: box.top + scrollY };
+    return box;
+  }
+  function blend() {
+    const { from, to, now } = morph;
+    locate();
+    current(to, place.left, place.top);
+    return mix(now, from, to, strand => {
+      const e = ease(clamp((morph.time - strand / (STRANDS - 1) * STAGGER) / SPAN));
+      return [e, e];
+    });
+  }
+  function drawMorph() {
+    if (!width || !height) return;
+    ctx.clearRect(0, 0, width, height);
+    dirty = null;
+    blend();
+    if (!overlay) {
+      overlay = document.createElement('canvas');
+      overlay.className = 'field-transition';
+      overlay.setAttribute('aria-hidden', 'true');
+      overlayContext = overlay.getContext('2d');
+      document.body.append(overlay);
+    }
+    const viewWidth = root.clientWidth, viewHeight = root.clientHeight;
+    const dpr = Math.min(devicePixelRatio || 1, mode === 'band' ? 1.5 : 2);
+    if (overlay.width !== Math.round(viewWidth * dpr) || overlay.height !== Math.round(viewHeight * dpr)) {
+      overlay.width = Math.round(viewWidth * dpr);
+      overlay.height = Math.round(viewHeight * dpr);
+    }
+    const c = overlayContext;
+    // Page to viewport, read every frame so scrolling mid-transition stays aligned.
+    c.setTransform(dpr, 0, 0, dpr, -scrollX * dpr, -scrollY * dpr);
+    c.clearRect(scrollX, scrollY, viewWidth, viewHeight);
+    strokeLoops(c, morph.now);
+  }
   function endMorph() {
     morph = null;
     overlay?.remove();
@@ -446,14 +772,16 @@
     // The shape as last drawn, in page coordinates: mid-transition, the blend on screen.
     const from = next !== mode && !reducedMotion.matches && place && width && (paths.length || threads.length) ?
       morph ? morph.now.map(loop => ({ ...loop, points: loop.points.slice() })) :
-        fillShape(blankShape(), place.left, place.top) : null;
+        current(blankShape(), place.left, place.top) : null;
     const wasVisible = visible;
     const running = next === mode ? morph : null;
     mode = next;
     settle();
+    measure();
     const box = locate();
     width = box.width;
     height = box.height;
+    dirty = null;
     if (!width || !height) {
       endMorph();
       width = height = 0;
@@ -464,19 +792,27 @@
       canvas.width = canvas.height = 0;
       return;
     }
-    // Phones have dense screens and small batteries: a thin band needs less resolution.
-    const dpr = Math.min(devicePixelRatio || 1, mode === 'band' ? 1.5 : 2);
+    // Phones have dense screens and small batteries: a thin band needs less resolution,
+    // and so does the desktop home page's full-width canvas.
+    const dpr = Math.min(devicePixelRatio || 1, mode === 'band' || scroll.on ? 1.5 : 2);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (mode === 'ring') {
+      ring = scroll.on ? scroll.ring : { x: 0, y: 0, size: Math.min(width, height) };
       makePaths();
       threads = [];
+      if (scroll.on) {
+        band = scroll.band;
+        makeBand();
+      }
     } else {
+      band = { x: 0, y: 0, width, height };
       paths = [];
       strands = [];
       makeBand();
     }
+    follow(0);
     // Not on first load or under reduced motion, nor when both places are out of view.
     const inView = box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
     if (from && (wasVisible || inView)) morph = { from, to: blankShape(), now: blankShape(), time: 0 };
@@ -488,17 +824,18 @@
   function animate(time) {
     frame = 0;
     if (!canAnimate()) return;
+    const elapsed = last ? time - last : 16.7;
+    const scrolled = follow(Math.min(elapsed, 50) / 1000);
     // The band's ambient motion is slow: 30 frames a second is enough until it is touched.
-    const busy = morph || pointer.active || threads.some(thread => thread.moving);
-    if (mode === 'band' && !busy && last && time - last < 30) {
+    const busy = scrolled || morph || pointer.active || threads.some(thread => thread.moving);
+    if ((mode === 'band' || progress() >= 1) && !busy && last && time - last < 30) {
       frame = requestAnimationFrame(animate);
       return;
     }
-    const elapsed = last ? time - last : 16.7;
     const dt = Math.min(elapsed, 50) / 1000;
     last = time;
-    if (mode === 'band') bandTime += Math.min(elapsed, 100) / 1000;
-    else phase = (phase + elapsed * .00016) % (Math.PI * 10);
+    bandTime += Math.min(elapsed, 100) / 1000;
+    phase = (phase + elapsed * .00016) % (Math.PI * 10);
     if (morph) {
       morph.time += dt;
       if (morph.time > STAGGER + SPAN) endMorph();
@@ -522,13 +859,17 @@
     pointer.active = true;
     wake();
   }
-  // In the band a press or a finger parts the threads; a hovering mouse only brushes them.
-  canvas.addEventListener('pointerdown', (event) => {
-    if (mode !== 'band' || !canAnimate()) return;
+  // The desktop home page's canvas lies behind the text and lets pointer events through,
+  // so contact is read from the whole hero. A press or a finger parts the band's threads;
+  // a hovering mouse only brushes them. The rings respond to a hovering mouse, as before.
+  const stage = hero || canvas;
+  const banded = () => mode === 'band' || scroll.on;
+  stage.addEventListener('pointerdown', (event) => {
+    if (!banded() || !canAnimate() || (scroll.on && event.pointerType === 'touch')) return;
     pointer.strength = 1;
     touch(event);
   });
-  canvas.addEventListener('pointermove', (event) => {
+  stage.addEventListener('pointermove', (event) => {
     if (!canAnimate()) return;
     if (mode === 'band') {
       pointer.strength = event.buttons || event.pointerType === 'touch' ? 1 : HOVER;
@@ -536,20 +877,35 @@
       return;
     }
     if (event.pointerType === 'touch') return;
+    pointer.strength = event.buttons ? 1 : HOVER;
     touch(event);
   });
   function release() { pointer.active = false; wake(); }
-  canvas.addEventListener('pointerup', (event) => {
-    if (mode !== 'band') return;
+  stage.addEventListener('pointerup', (event) => {
+    if (!banded()) return;
     if (event.pointerType === 'mouse') pointer.strength = HOVER; else release();
   });
-  canvas.addEventListener('pointerleave', release);
-  canvas.addEventListener('pointercancel', release);
-  new ResizeObserver(resize).observe(canvas);
+  stage.addEventListener('pointerleave', release);
+  stage.addEventListener('pointercancel', release);
+  // A moved link with focus holds the text readable; see goal().
+  const inMoved = node => moving.some(block => block?.contains(node));
+  hero?.addEventListener('focusin', (event) => { scroll.focused = inMoved(event.target); wake(); });
+  hero?.addEventListener('focusout', (event) => {
+    if (inMoved(event.relatedTarget)) return;
+    scroll.focused = false;
+    wake();
+  });
+  // The animation frame reads the position itself.
+  addEventListener('scroll', () => { if (scroll.on) wake(); }, { passive: true });
+  const resizer = new ResizeObserver(resize);
+  resizer.observe(canvas);
+  if (heading) resizer.observe(heading.parentElement); // text rewrapping moves the layout
+  document.fonts?.ready.then(resize);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
+    if (visible && scroll.on) scroll.progress = -1; // back in view: start from the scroll position
     if (!visible && !morph) resetForce();
-    else { paint(); wake(); }
+    else { follow(0); paint(); wake(); }
   }).observe(canvas);
   document.addEventListener('visibilitychange', release);
   addEventListener('blur', release);
@@ -557,7 +913,7 @@
   addEventListener('pagehide', resetForce);
   addEventListener('pageshow', () => { resetForce(); paint(); wake(); });
   document.addEventListener('themechange', palette);
-  reducedMotion.addEventListener('change', () => { resetForce(); paint(); wake(); });
+  reducedMotion.addEventListener('change', () => { resetForce(); resize(); });
   desktopWidth.addEventListener('change', resize);
   coarsePointer.addEventListener('change', resize);
   palette();
