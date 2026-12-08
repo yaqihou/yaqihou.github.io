@@ -93,7 +93,8 @@ p { margin-bottom: 1.3em; }
 .name-period { color: var(--accent); }
 .hero-role { font: 500 clamp(1.5rem, 2.2vw, 2rem)/1.3 var(--font-display); margin-bottom: 25px; }
 .hero-role span { color: var(--accent); }
-.hero-intro { max-width: 42ch; color: var(--muted); font-size: 17px; }
+/* The intro grows with the window but keeps a readable line (about 45-60 characters). */
+.hero-intro { max-width: 50ch; color: var(--muted); font-size: clamp(16px, calc(.75rem + .45vw), 19px); }
 .hero-links { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; margin-top: 34px; font-size: 14px; }
 .hero-resources { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 22px; color: var(--muted); font-size: 12px; }
 .hero-resources a { padding: 7px 0; }
@@ -348,7 +349,8 @@ html.theme-switching::view-transition-new(root) { animation: theme-in 520ms var(
   .field-art { aspect-ratio: auto; height: clamp(110px, 30vw, 150px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
   .field-art canvas { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
   .home-hero { grid-template-columns: 1fr; min-height: 0; }
-  .hero-copy { max-width: 700px; }
+  .hero-copy { max-width: none; }
+  .hero-intro { max-width: 58ch; }
 }
 @media (max-width: 900px), (pointer: coarse) and (max-width: 1320px) {
   .field-figure { margin-left: -48px; margin-right: -48px; }
@@ -377,7 +379,6 @@ html.theme-switching::view-transition-new(root) { animation: theme-in 520ms var(
   .home-hero { grid-template-columns: 1fr; gap: 28px; min-height: 0; }
   .hero-links { gap: 10px 20px; }
   .hero-role { font-size: 25px; }
-  .hero-intro { font-size: 15px; }
   .hero-links .button-link { padding: 12px 15px; font-size: 13px; }
   .home-bridge, .home-introduction, .work-feature { gap: 40px; }
   .reading-layout { grid-template-columns: 170px minmax(0, 1fr); gap: 35px; }
