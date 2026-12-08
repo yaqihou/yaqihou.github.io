@@ -348,6 +348,22 @@ the layout; a new layout (resize, crossing the 900px breakpoint, font load) re-m
 and continues from the current dock progress. Frames only write transforms and opacities,
 and nothing runs once settled. Other pages and reduced motion keep the wordmark as it is.
 
+Arriving on the home page from another page of the site (a click on a same-site link,
+marked by `navigation.js` in session storage and read once by `theme.js`; not a direct
+visit, a reload, a history move or a link to a fragment), the dock plays backwards once as
+an entrance, on a clock rather than the scroll: the name starts docked, as the wordmark the
+previous page showed, and lifts out of it 300ms after the navigation began (after the
+page's 220ms cross-fade), over 1.05 seconds with sine easing, unfolding into "Yaqi Hou."
+while the wordmark settles to its faint 25%. It plays only from the top of the page; if
+the visitor scrolls meanwhile, the scroll spring takes over at the current position and
+speed. To avoid a pop when `field.js` (deferred) takes over, `theme.js` sets the dock's
+first state on `<html>` before the first paint: `dock-faint` (faint wordmark) or
+`dock-arrive` (heading hidden, wordmark at full opacity). CSS applies them on the home page
+only, and returns both to normal after 3 seconds should `field.js` never take over. Between
+pages the wordmark has its own view-transition name, so it cross-fades on its own (220ms)
+rather than inside the page's fade-out and fade-in, which dipped it. Reduced motion has
+none of this.
+
 What home-page visitors see now: on wide screens with a mouse, the two-column hero with
 the ring in the right column (it keeps drifting and answers the pointer, and stays a ring
 while scrolling) and the name docking into the wordmark on scroll; across the 900px

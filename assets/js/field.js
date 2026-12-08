@@ -619,7 +619,7 @@
   const wordmark = hero ? document.querySelector('.site-header .wordmark') : null;
   const LOGO_FAINT = .25; // the wordmark's opacity while the name is in view
   const DOCK_MIN = () => Math.max(150, Math.min(180, innerHeight * .25)); // px of scrolling, at least
-  const dock = { on: false, value: -1, velocity: 0, length: 1, letters: [], layer: null, shown: null };
+  const dock = { on: false, value: -1, velocity: 0, length: 1, letters: [], layer: null, shown: null, arrive: null };
   // Each character of an element: text, box (viewport), whether it is in an accent span.
   function glyphs(element) {
     const out = [], range = document.createRange();
@@ -650,7 +650,10 @@
     // A new layout (resize, breakpoint, fonts) continues from the current progress.
     const was = dock.on ? { value: dock.value, velocity: dock.velocity } : null;
     undock();
-    if (!FEATURES.nameDock || !heading || !wordmark || reducedMotion.matches) return;
+    if (!FEATURES.nameDock || !heading || !wordmark || reducedMotion.matches) {
+      dock.arrive = null;
+      return;
+    }
     const name = glyphs(heading), logo = glyphs(wordmark);
     // Match the wordmark's characters, in order, to the name's (case aside).
     let at = 0;
@@ -717,10 +720,27 @@
     if (was) Object.assign(dock, was);
   }
   function dockGoal() { return clamp(scrollY / dock.length); }
-  function dockPending() { return dock.on && (dock.value < 0 || dock.velocity !== 0 || dock.value !== dockGoal()); }
+  function dockPending() { return dock.on && (!!dock.arrive || dock.value < 0 || dock.velocity !== 0 || dock.value !== dockGoal()); }
+  // Arriving from another page of the site, the name lifts out of the wordmark once, on a
+  // clock rather than the scroll: after the page's cross-fade, over about a second.
+  const ARRIVE_AT = 300, ARRIVE_TIME = 1050; // ms: start (after the page's 220ms cross-fade), length
+  function arrive(dt) {
+    const t = (performance.now() - dock.arrive.start) / ARRIVE_TIME;
+    if (dockGoal() > 0) {
+      // The visitor scrolls: the spring takes over at the current position and speed.
+      if (t > 0 && t < 1) dock.velocity = -Math.PI / 2 * Math.sin(Math.PI * t) / (ARRIVE_TIME / 1000);
+      dock.arrive = null;
+      return false;
+    }
+    if (!dt && t > 0) return false;
+    dock.value = 1 - soft(clamp(t));
+    if (t >= 1) dock.arrive = null;
+    return true;
+  }
   // The same spring as the scroll progress; snaps on load.
   function followDock(dt) {
     if (!dock.on) return false;
+    if (dock.arrive && arrive(dt)) return true;
     const target = dockGoal();
     const e = dock.value - target, v = dock.velocity;
     if (dock.value >= 0 && !dt) return false;
@@ -1119,4 +1139,13 @@
   coarsePointer.addEventListener('change', resize);
   palette();
   resize();
+  // theme.js set the dock's first state before the first paint (a faint wordmark, or, on
+  // arrival from another page of the site, the name still docked); from here the inline
+  // styles carry it. The arrival plays only from the top of the page.
+  if (dock.on && root.classList.contains('dock-arrive') && dockGoal() === 0 && width > 0 && height > 0) {
+    Object.assign(dock, { value: 1, velocity: 0, shown: null, arrive: { start: Math.max(performance.now() + 60, ARRIVE_AT) } });
+    applyDock();
+    wake();
+  }
+  root.classList.remove('dock-arrive', 'dock-faint');
 })();

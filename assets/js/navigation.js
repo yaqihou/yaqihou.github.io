@@ -45,6 +45,17 @@
     if (event.key === 'yaqihou-theme') updateTheme(event.newValue === 'dark' ? 'dark' : 'light');
   });
 
+  // Mark a click on a link to another page of the site, so the next page knows it was
+  // reached from here (theme.js reads it; the home page's name lifts out of the wordmark).
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest?.('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if ((link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || (url.pathname === location.pathname && url.hash)) return;
+    try { sessionStorage.setItem('yaqihou-internal', String(Date.now())); } catch (_) { /* No entrance then. */ }
+  });
+
   function setMenu(open, restoreFocus = false) {
     if (!menu || !menuButton) return;
     menu.classList.toggle('is-open', open);
