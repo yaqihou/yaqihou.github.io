@@ -94,9 +94,9 @@ moves gently on its own. A compact cursor contact pushes flexible thread segment
 springs carry the bend and momentum along each strand before it settles. The canvas itself does not move.
 Drawing continues when focus changes and stops while the artwork is offscreen.
 Browsers may throttle hidden tabs; ambient motion follows elapsed time on return.
-Reduced-motion visitors get a static composition. The artwork is hidden at widths
-of 900px or less and for touch-only/coarse-pointer devices, with its canvas backing
-surface released. The artwork has no caption or pause label.
+Reduced-motion visitors get a static composition. At widths of 900px or less and on
+touch/coarse-pointer devices the same canvas becomes a wide band of threads bent by
+two-source interference; taps and drags send ripples through it. The artwork has no caption or pause label.
 
 Same-origin page navigation uses a short native cross-fade in supporting browsers;
 ordinary navigation remains the fallback. Reduced motion disables the page fade.

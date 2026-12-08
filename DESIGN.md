@@ -186,7 +186,7 @@ The site uses no box shadows. Depth comes from pale tonal bands, fine borders, a
 
 Primary actions and code blocks have small corners; disclosure controls use a slightly smaller radius. Theme and menu controls use pill silhouettes. Content rows remain square and open. Borders are generally a single pixel; keyboard focus is a separate accent outline (3px) offset by (5px).
 
-The artwork floats directly on the page background, without a frame or colored backdrop. The artwork is hidden at 900px and below, and on touch-only/coarse-pointer devices. Directional icons are inline stroked SVG; disclosure chevrons are drawn with CSS borders.
+The artwork floats directly on the page background, without a frame or colored backdrop. At 900px and below, and on touch or coarse-pointer devices, it becomes a full-bleed band under the hero text whose edges fade out. Directional icons are inline stroked SVG; disclosure chevrons are drawn with CSS borders.
 
 ## Components
 
@@ -226,7 +226,18 @@ The canvas and its container stay fixed. There is no caption or pause label.
 Focus loss releases cursor contact without stopping ambient motion. Browsers can
 throttle hidden tabs; elapsed time preserves the ambient phase on return. Drawing
 stops offscreen. Reduced motion keeps the drawing static. Widths of 900px and
-below, touch-only devices, and coarse pointers hide it and release the canvas.
+below, touch devices, and coarse pointers get the band below instead.
+
+On those screens the field becomes a wide band (150–240px tall, edge to edge with
+12% faded margins) of 9–17 horizontal threads, the lowest three in olive. Two
+coherent point sources sit just below the band; the threads rise and fall with the
+sum of their circular waves, so the hyperbolic fringes of two-source interference
+appear as rows that swell and flatten. The sources' spacing and centre breathe slowly,
+so the fringes sweep. A tap or drag adds a damped ripple (at most six, each gone within
+2.6 seconds). Vertical swipes still scroll the page. The band redraws at 30 frames a
+second, at full rate only while a ripple runs, and caps pixel density at 1.5. Like the
+rings, it is a picture of interference, not a solver; it stops offscreen and is static
+under reduced motion.
 
 The concept is abstract, inspired by overlapping curves and interference. It is not
 a physical simulation or data plot. The canvas is decorative and hidden from the

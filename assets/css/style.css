@@ -329,9 +329,14 @@ html.theme-switching::view-transition-new(root) { animation: theme-in 520ms var(
 .external-link:is(:hover, :focus-visible) svg { transform: translate(2px, -2px); }
 .disclosure-control:hover { background: var(--line); }
 @media (max-width: 900px), (pointer: coarse) {
-  .field-figure { display: none; }
+  /* The ring field becomes a wide band of threads under the hero text. */
+  .field-art { aspect-ratio: auto; height: clamp(150px, 38vw, 240px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  .field-art canvas { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
   .home-hero { grid-template-columns: 1fr; min-height: 0; }
   .hero-copy { max-width: 700px; }
+}
+@media (max-width: 900px), (pointer: coarse) and (max-width: 1320px) {
+  .field-figure { margin-left: -48px; margin-right: -48px; }
 }
 @media (max-width: 1320px) {
   .header-inner, .home-hero, .home-introduction, .home-work, .footer-inner, .detail-page { margin-left: 48px; margin-right: 48px; }
@@ -397,6 +402,7 @@ html.theme-switching::view-transition-new(root) { animation: theme-in 520ms var(
   html { scroll-padding-top: 100px; }
   body { font-size: 16px; }
   .header-inner, .home-hero, .home-introduction, .home-work, .footer-inner, .detail-page { margin-left: 24px; margin-right: 24px; }
+  .field-figure { margin-left: -24px; margin-right: -24px; }
   .header-inner { min-height: 76px; flex-wrap: wrap; gap: 0; padding: 14px 0; }
   .wordmark { font-size: 38px; }
   .header-actions { margin-left: auto; }
