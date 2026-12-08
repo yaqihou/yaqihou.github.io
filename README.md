@@ -38,8 +38,8 @@ uv run --no-project python scripts/check_site.py
 ```
 
 Open `http://127.0.0.1:8000/`. Use `--port 8080` to choose another port.
-To try it on a phone, add `--host 0.0.0.0` and open the machine's LAN or tailnet
-address on port 8000 (the preview is then reachable by anyone on that network).
+To try it on a phone on your tailnet, add `--host "$(tailscale ip -4)"` and open that
+address on port 8000 from the phone. Don't bind to `0.0.0.0`.
 The command stays in the foreground of the terminal where you run it; press
 Ctrl-C to stop. A preview launched by a coding tool runs in that tool's process
 session instead of opening a terminal window. `--port 0` selects an available

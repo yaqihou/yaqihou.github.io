@@ -49,7 +49,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--host", default="127.0.0.1",
-                        help="Address to listen on; 0.0.0.0 lets a phone on your network or tailnet open it")
+                        help="Address to listen on, e.g. the tailnet IP from `tailscale ip -4` to test on a phone")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="yaqihou-preview-") as directory:
         copy_public_files(Path(directory))
