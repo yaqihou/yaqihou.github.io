@@ -319,35 +319,41 @@ a sweep over progress (both directions, steps of 0.005) checks that no ring or b
 falls inside the visible text's boxes or the loops' boxes, and that no loop crosses the
 name. Reduced motion keeps today's two-column hero with a static ring.
 
-**Name dock: on** (`FEATURES.nameDock`). On the home page, on wide screens with a mouse
-and with motion allowed, the name docks into the header wordmark as it scrolls up under
-the sticky header. It is independent of the scroll-driven sequence: it measures the
-name and the wordmark itself, follows its own progress, and shares the ring's single
-frame loop. Dock progress runs from 0 at the top of the page to 1 as the
-name's bottom edge passes under the header (about 200px of scrolling at 1280–1440px,
-130px at 960px), through the same spring as the scroll progress. The letters other than
-Y, H and the period fade and shrink onto the kept letter before them (dock progress 0–0.35),
-closing the gaps; Y, H and the period then glide (0.2–1, staggered by 8%, Y first) on a
-gentle arc bowing 10% of the distance, shrinking geometrically from the heading's size to
-the wordmark's (96px to 42px at 1440px) and cross-fading from the heading's capitals
-(Afacad 500) to the wordmark's lowercase glyphs (Afacad 600, -.04em). The plum period
-travels and becomes the wordmark's. They land on the wordmark's own glyph boxes (to within
-0.01px), and the wordmark takes over at full opacity. While the name shows, the wordmark
-is faint (25% opacity) and fades to nothing as the letters arrive, so the two never show
-at once. The moving letters are fixed-position copies above the header (aria-hidden,
-transparent to the pointer); the heading itself only turns transparent and stays in the
-document, and the wordmark stays a clickable link throughout, at full opacity while it
-has keyboard focus. Glyph boxes are measured with the layout; frames only write
-transforms and opacities, and nothing runs once settled. When the hero is out of view the
-dock takes its scroll position at once. Other pages, phones, narrow windows, touch
-devices and reduced motion keep the wordmark as it is.
+**Name dock: on** (`FEATURES.nameDock`). On the home page, at every width (the ring hero
+and the phone band alike) and with motion allowed, the name docks into the header
+wordmark as it scrolls up under the sticky header. It is independent of the scroll-driven
+sequence: it measures the name and the wordmark itself, follows its own progress, and
+shares the field's single frame loop, which it keeps awake until it settles even when the
+artwork is out of view. Dock progress runs from 0 at the top of the page to 1 as the
+name's bottom edge passes under the header, but over at least 25% of the viewport height
+clamped to 150–180px of scrolling (about 211px at 1280–1440px, 180px at 960px and on
+phones, where the name would otherwise reach the header within 50–100px), through the same
+spring as the scroll progress (rate 14/s). The copies may lead the real heading: their
+starting points never rise above the header's bottom edge, so on small screens the letters
+wait just below the header while the heading scrolls under it, then glide up into the
+wordmark. The letters other than Y, H and the period fade and shrink onto the kept letter
+before them (dock progress 0–0.35), closing the gaps (and joining the first line if the
+name wraps); Y, H and the period then glide (0.2–1, staggered by 8%, Y first) on a gentle
+arc bowing 10% of the distance, shrinking geometrically from the heading's size to the
+wordmark's (96px to 42px at 1440px; 66px to 38px at 390px) and cross-fading from the
+heading's capitals (Afacad 500) to the wordmark's lowercase glyphs (Afacad 600, -.04em).
+The plum period travels and becomes the wordmark's. They land on the wordmark's own glyph
+boxes (to within 0.02px at 360–1440px), and the wordmark takes over at full opacity. While
+the name shows, the wordmark is faint (25% opacity) and fades to nothing as the letters
+arrive, so the two never show at once. The moving letters are fixed-position copies above
+the header (aria-hidden, transparent to the pointer, so the wordmark and the Menu button
+stay tappable); the heading itself only turns transparent and stays in the document, and
+the wordmark is at full opacity while it has keyboard focus. Glyph boxes are measured with
+the layout; a new layout (resize, crossing the 900px breakpoint, font load) re-measures
+and continues from the current dock progress. Frames only write transforms and opacities,
+and nothing runs once settled. Other pages and reduced motion keep the wordmark as it is.
 
 What home-page visitors see now: on wide screens with a mouse, the two-column hero with
 the ring in the right column (it keeps drifting and answers the pointer, and stays a ring
 while scrolling) and the name docking into the wordmark on scroll; across the 900px
 breakpoint, the ring and the band carried across the page into each other; at 900px and
-below or on touch devices, the 110–150px band that a finger parts; under reduced motion,
-a static ring and the wordmark as on other pages.
+below or on touch devices, the 110–150px band that a finger parts, and the same name dock;
+under reduced motion, a static ring and the wordmark as on other pages.
 
 The concept is abstract, inspired by overlapping curves and interference. It is not
 a physical simulation or data plot. The canvas is decorative and hidden from the

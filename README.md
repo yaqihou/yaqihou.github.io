@@ -103,7 +103,8 @@ springs carry the bend and momentum along each strand before it settles. On wide
 with a mouse the ring stays in the hero's right column while scrolling. As the name
 scrolls up under the header, its other letters fold away and Y, H and the period glide
 into the header's "yh." wordmark, shrinking and turning lowercase, and lift back out when
-scrolling up; the wordmark is faint on the home page while the name shows
+scrolling up; the wordmark is faint on the home page while the name shows. The dock runs at
+every width, phones included, over at least 150–180px of scrolling
 (`FEATURES.nameDock` in `assets/js/field.js`).
 A scroll-driven hero sequence also exists but is switched off (`FEATURES.scrollHero`):
 scrolling through the hero drops the ring into a strip that opens into a full-width band,

@@ -54,7 +54,8 @@
     return visible && width > 0 && height > 0;
   }
   // A transition runs to its end even if the canvas scrolls out of view meanwhile.
-  function canAnimate() { return (visible || !!morph) && width > 0 && height > 0 && !reducedMotion.matches; }
+  // The name dock (below) also keeps the loop awake until it settles, even off-screen.
+  function canAnimate() { return (visible || !!morph || dockPending()) && width > 0 && height > 0 && !reducedMotion.matches; }
   function stop() {
     cancelAnimationFrame(frame);
     frame = 0;
@@ -607,14 +608,17 @@
   // to the wordmark's glyphs, shrinking from the heading's size to the wordmark's and
   // cross-fading from capitals to lowercase, and hand off to the real wordmark. Scrolling
   // up lifts them back out. Dock progress runs from 0 at the top of the page to 1 as the
-  // name's bottom edge passes under the header, through the same spring as the scroll
-  // progress. The moving letters are fixed-position copies (aria-hidden, transparent to
+  // name's bottom edge passes under the header, but over at least DOCK_MIN of scrolling
+  // (small screens reach the header sooner), through the same spring as the scroll
+  // progress. The copies lead the real heading where needed: they never start above the
+  // header's bottom edge, so they always rise from open space. The moving letters are fixed-position copies (aria-hidden, transparent to
   // the pointer); the real heading only turns transparent meanwhile, and the wordmark
   // stays a link throughout. On the home page the wordmark is faint while the name is
   // in view, since the name is the logo there. All glyph boxes are measured with the
   // layout; the frame loop only writes transforms and opacities.
   const wordmark = hero ? document.querySelector('.site-header .wordmark') : null;
   const LOGO_FAINT = .25; // the wordmark's opacity while the name is in view
+  const DOCK_MIN = () => Math.max(150, Math.min(180, innerHeight * .25)); // px of scrolling, at least
   const dock = { on: false, value: -1, velocity: 0, length: 1, letters: [], layer: null, shown: null };
   // Each character of an element: text, box (viewport), whether it is in an accent span.
   function glyphs(element) {
@@ -643,8 +647,10 @@
     if (wordmark) wordmark.style.opacity = '';
   }
   function measureDock() {
+    // A new layout (resize, breakpoint, fonts) continues from the current progress.
+    const was = dock.on ? { value: dock.value, velocity: dock.velocity } : null;
     undock();
-    if (!FEATURES.nameDock || !heading || !wordmark || mode !== 'ring' || reducedMotion.matches) return;
+    if (!FEATURES.nameDock || !heading || !wordmark || reducedMotion.matches) return;
     const name = glyphs(heading), logo = glyphs(wordmark);
     // Match the wordmark's characters, in order, to the name's (case aside).
     let at = 0;
@@ -654,8 +660,9 @@
     });
     const headerBottom = wordmark.closest('.site-header')?.getBoundingClientRect().bottom ?? 0;
     const nameBottom = Math.max(...name.map(glyph => glyph.rect.bottom));
-    dock.length = nameBottom + scrollY - headerBottom;
-    if (kept.includes(null) || dock.length < 40) return;
+    dock.length = Math.max(nameBottom + scrollY - headerBottom, DOCK_MIN());
+    dock.top = headerBottom;
+    if (kept.includes(null)) return;
     const big = typeface(heading), small = typeface(wordmark);
     const layer = document.createElement('div');
     layer.className = 'name-dock';
@@ -694,25 +701,30 @@
       letter.bigOffset = offset(letter.big);
       if (letter.small) letter.smallOffset = offset(letter.small);
     }
-    // Closed up: the kept letters side by side at the name's size; each folding letter
-    // closes onto the right edge of the kept letter before it.
-    let x = 0, anchor = null;
+    // Closed up: the kept letters side by side on the first one's line at the name's size
+    // (the name may wrap); each folding letter closes onto the kept letter before it.
+    let x = 0, anchor = null, line = 0;
     for (const letter of letters) {
       if (letter.keep >= 0) {
+        if (!anchor) line = letter.y;
         letter.closed = anchor ? x : letter.x;
+        letter.closedY = line;
         x = letter.closed + letter.w;
         anchor = letter;
       } else letter.anchor = anchor;
     }
     Object.assign(dock, { on: true, letters, layer, big: big.size, small: small.size });
+    if (was) Object.assign(dock, was);
   }
   function dockGoal() { return clamp(scrollY / dock.length); }
-  // The same spring as the scroll progress; snaps on load and while the hero is out of view.
+  function dockPending() { return dock.on && (dock.value < 0 || dock.velocity !== 0 || dock.value !== dockGoal()); }
+  // The same spring as the scroll progress; snaps on load.
   function followDock(dt) {
     if (!dock.on) return false;
     const target = dockGoal();
     const e = dock.value - target, v = dock.velocity;
-    if (dock.value < 0 || !visible || !dt || (Math.abs(e) < 2e-4 && Math.abs(v) < 2e-3)) {
+    if (dock.value >= 0 && !dt) return false;
+    if (dock.value < 0 || (Math.abs(e) < 2e-4 && Math.abs(v) < 2e-3)) {
       if (!e && !v) return false;
       dock.value = target;
       dock.velocity = 0;
@@ -742,14 +754,16 @@
       span.style.opacity = opacity < 1 ? opacity.toFixed(3) : '';
     };
     const startX = letter => letter.x + ((letter.closed ?? letter.x) - letter.x) * fold - scrollX;
-    const startY = letter => letter.y + lower - scrollY;
+    // Never above the header's bottom edge.
+    const startY = letter => Math.max(dock.top + 2, letter.y + ((letter.closedY ?? letter.y) - letter.y) * fold + lower - scrollY);
     for (const letter of dock.letters) {
       if (letter.keep < 0) {
         // Shrink onto the kept letter before it, along the baseline, and fade.
         const scale = 1 - .85 * fold;
-        const toX = letter.anchor ? startX(letter.anchor) + letter.anchor.w : startX(letter);
+        const own = startY(letter), toX = letter.anchor ? startX(letter.anchor) + letter.anchor.w : startX(letter);
         const x = letter.x - scrollX + (toX - letter.x + scrollX) * fold;
-        place(letter.big, letter.bigOffset, x, startY(letter) + letter.h * .78 * (1 - scale), scale, fade);
+        const y = own + ((letter.anchor ? startY(letter.anchor) : own) - own) * fold;
+        place(letter.big, letter.bigOffset, x, y + letter.h * .78 * (1 - scale), scale, fade);
         continue;
       }
       // Y leads, H and the period follow; a gentle arc to the right of the chord.
@@ -763,7 +777,7 @@
       place(letter.small, letter.smallOffset, x, y, size / dock.small, lowercase);
     }
   }
-  // Out of view the loop sleeps; the dock still follows the scroll position at once.
+  // Without a canvas to animate (none drawn), the dock follows the scroll position at once.
   function snapDock() {
     if (!dock.on) return;
     dock.value = -1;
@@ -1091,8 +1105,7 @@
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (visible && scroll.on) scroll.progress = -1; // back in view: start from the scroll position
-    snapDock();
-    if (!visible && !morph) resetForce();
+    if (!visible && !morph) { resetForce(); wake(); } // a moving dock keeps the loop awake
     else { follow(0); paint(); wake(); }
   }).observe(canvas);
   document.addEventListener('visibilitychange', release);
