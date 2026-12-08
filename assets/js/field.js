@@ -614,7 +614,7 @@
   // in view, since the name is the logo there. All glyph boxes are measured with the
   // layout; the frame loop only writes transforms and opacities.
   const wordmark = hero ? document.querySelector('.site-header .wordmark') : null;
-  const LOGO_FAINT = .12; // the wordmark's opacity while the name is in view
+  const LOGO_FAINT = .25; // the wordmark's opacity while the name is in view
   const dock = { on: false, value: -1, velocity: 0, length: 1, letters: [], layer: null, shown: null };
   // Each character of an element: text, box (viewport), whether it is in an accent span.
   function glyphs(element) {

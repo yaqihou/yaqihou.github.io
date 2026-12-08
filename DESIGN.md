@@ -333,7 +333,7 @@ the wordmark's (96px to 42px at 1440px) and cross-fading from the heading's capi
 (Afacad 500) to the wordmark's lowercase glyphs (Afacad 600, -.04em). The plum period
 travels and becomes the wordmark's. They land on the wordmark's own glyph boxes (to within
 0.01px), and the wordmark takes over at full opacity. While the name shows, the wordmark
-is faint (12% opacity) and fades to nothing as the letters arrive, so the two never show
+is faint (25% opacity) and fades to nothing as the letters arrive, so the two never show
 at once. The moving letters are fixed-position copies above the header (aria-hidden,
 transparent to the pointer); the heading itself only turns transparent and stays in the
 document, and the wordmark stays a clickable link throughout, at full opacity while it
