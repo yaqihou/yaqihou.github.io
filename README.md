@@ -49,6 +49,12 @@ it does not render or compile anything. Restart it after edits. Repository files
 local notes, and anything not on the allowlist are excluded. The temporary copy is
 removed when the server stops. No Python packages are needed.
 
+While editing, add `--live`: the working copy is served directly (still only the
+allowlisted public files, with caching off) and open pages reload themselves within
+a second of any public file being saved. The reload script is added to pages as they
+are served; the files on disk are unchanged. Use the default mode for a last check of
+exactly what will be published.
+
 ## Publish
 
 GitHub Pages publishes these files directly from the repository root. The live

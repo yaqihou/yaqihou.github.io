@@ -3,9 +3,12 @@
 import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
+import posixpath
 import shutil
 from tempfile import TemporaryDirectory
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = (
@@ -23,12 +26,19 @@ PUBLIC_FILES = PAGES + ALIASES + (
 )
 
 
+PUBLIC_FOLDERS = ("assets/img", "assets/fonts")
+
+
+def is_public(relative):
+    return relative in PUBLIC_FILES or any(relative.startswith(folder + "/") for folder in PUBLIC_FOLDERS)
+
+
 def copy_public_files(destination):
     for relative in PUBLIC_FILES:
         target = destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / relative, target)
-    for folder in ("assets/img", "assets/fonts"):
+    for folder in PUBLIC_FOLDERS:
         shutil.copytree(ROOT / folder, destination / folder)
 
 
@@ -45,22 +55,87 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(body)
 
 
+# Injected into every page in --live mode only; the files on disk never change.
+RELOAD_SCRIPT = b"""<script>(() => {
+  let seen = null;
+  const check = () => fetch('/__live', { cache: 'no-store' }).then(r => r.text()).then(stamp => {
+    if (seen !== null && stamp !== seen) location.reload();
+    seen = stamp;
+  }).catch(() => {}).finally(() => setTimeout(check, 1000));
+  check();
+})();</script>"""
+
+
+def public_stamp():
+    """Newest modification time among the public files: changes whenever one is saved."""
+    paths = [ROOT / name for name in PUBLIC_FILES]
+    for folder in PUBLIC_FOLDERS:
+        paths.extend((ROOT / folder).rglob("*"))
+    return str(max(path.stat().st_mtime_ns for path in paths if path.is_file()))
+
+
+class LiveHandler(Handler):
+    """Serve the working copy directly, limited to the public files, and reload pages on change."""
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+    def send_bytes(self, body, content_type):
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        return BytesIO(body)
+
+    def send_head(self):
+        path = unquote(urlsplit(self.path).path)
+        if path == "/__live":
+            return self.send_bytes(public_stamp().encode(), "text/plain")
+        relative = posixpath.normpath(path).lstrip("/")
+        if relative in ("", "."):
+            relative = "index.html"
+        elif path.endswith("/"):
+            relative += "/index.html"
+        if ".." in relative.split("/"):
+            self.send_error(404)
+            return None
+        if (ROOT / relative).is_dir() and is_public(relative + "/index.html"):
+            return super().send_head()  # redirects /aboutme to /aboutme/
+        if not is_public(relative) or not (ROOT / relative).is_file():
+            self.send_error(404)
+            return None
+        if relative.endswith(".html"):
+            body = (ROOT / relative).read_bytes()
+            body = body.replace(b"</body>", RELOAD_SCRIPT + b"</body>", 1)
+            return self.send_bytes(body, "text/html; charset=utf-8")
+        return super().send_head()
+
+
+def serve(args, handler, note):
+    with ThreadingHTTPServer((args.host, args.port), handler) as server:
+        print(f"Preview: http://{args.host}:{server.server_port}/", flush=True)
+        print(f"{note} Ctrl-C to stop.", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--host", default="127.0.0.1",
                         help="Address to listen on, e.g. the tailnet IP from `tailscale ip -4` to test on a phone")
+    parser.add_argument("--live", action="store_true",
+                        help="Serve the working copy directly and reload open pages when a public file changes")
     args = parser.parse_args()
+    if args.live:
+        serve(args, partial(LiveHandler, directory=str(ROOT)), "Live: pages reload when a public file is saved.")
+        return
     with TemporaryDirectory(prefix="yaqihou-preview-") as directory:
         copy_public_files(Path(directory))
-        handler = partial(Handler, directory=directory)
-        with ThreadingHTTPServer((args.host, args.port), handler) as server:
-            print(f"Preview: http://{args.host}:{server.server_port}/", flush=True)
-            print("Restart this command after editing files. Ctrl-C to stop.", flush=True)
-            try:
-                server.serve_forever()
-            except KeyboardInterrupt:
-                pass
+        serve(args, partial(Handler, directory=directory), "Restart this command after editing files.")
 
 
 if __name__ == "__main__":
