@@ -28,7 +28,7 @@ def copy_public_files(destination):
         target = destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / relative, target)
-    for folder in ("assets/img", "assets/images", "assets/fonts"):
+    for folder in ("assets/img", "assets/fonts"):
         shutil.copytree(ROOT / folder, destination / folder)
 
 
@@ -48,12 +48,14 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--host", default="127.0.0.1",
+                        help="Address to listen on; 0.0.0.0 lets a phone on your network or tailnet open it")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="yaqihou-preview-") as directory:
         copy_public_files(Path(directory))
         handler = partial(Handler, directory=directory)
-        with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:
-            print(f"Preview: http://127.0.0.1:{server.server_port}/", flush=True)
+        with ThreadingHTTPServer((args.host, args.port), handler) as server:
+            print(f"Preview: http://{args.host}:{server.server_port}/", flush=True)
             print("Restart this command after editing files. Ctrl-C to stop.", flush=True)
             try:
                 server.serve_forever()
