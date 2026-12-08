@@ -106,6 +106,9 @@ into the header's "yh." wordmark, shrinking and turning lowercase, and lift back
 scrolling up; the wordmark is faint on the home page while the name shows. The dock runs at
 every width, phones included, over at least 150–180px of scrolling
 (`FEATURES.nameDock` in `assets/js/field.js`).
+On the first view of the home page in a browser session, and on arriving from another
+page of the site, the name lifts out of the wordmark once (0.85s) as an entrance; reloads
+and later direct visits start as usual.
 A scroll-driven hero sequence also exists but is switched off (`FEATURES.scrollHero`):
 scrolling through the hero drops the ring into a strip that opens into a full-width band,
 while the intro and links dissolve into paired threads that cross to the right column
@@ -154,8 +157,6 @@ experience section is organized by functional role: Model and AI Solutions,
 Market Risk Analytics, and Commodities Pricing. Each uses a role label, short
 overview, and expandable contributions. The downloadable
 PDFs are separate documents and were not revised or replaced in this update.
-Arriving on the home page from another page of the site, the name lifts out of the
-wordmark once (about a second) as an entrance; direct visits and reloads start as usual.
 
 The Connect email is intentionally plain text, `yaqi.hou at yahoo.com`, with no
 `mailto:` target. Do not reintroduce the literal address in hidden attributes.

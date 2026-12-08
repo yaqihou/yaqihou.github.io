@@ -723,7 +723,7 @@
   function dockPending() { return dock.on && (!!dock.arrive || dock.value < 0 || dock.velocity !== 0 || dock.value !== dockGoal()); }
   // Arriving from another page of the site, the name lifts out of the wordmark once, on a
   // clock rather than the scroll: after the page's cross-fade, over about a second.
-  const ARRIVE_AT = 300, ARRIVE_TIME = 1050; // ms: start (after the page's 220ms cross-fade), length
+  const ARRIVE_AT = 260, ARRIVE_TIME = 850; // ms: start (after the page's 220ms cross-fade), length
   function arrive(dt) {
     const t = (performance.now() - dock.arrive.start) / ARRIVE_TIME;
     if (dockGoal() > 0) {
@@ -1148,4 +1148,7 @@
     wake();
   }
   root.classList.remove('dock-arrive', 'dock-faint');
+  // The first view of the home page in this browser session has played (or skipped) its
+  // entrance; theme.js plays it again only on arrival from another page of the site.
+  try { sessionStorage.setItem('yaqihou-home-seen', '1'); } catch (_) { /* Entrance as on arrival. */ }
 })();

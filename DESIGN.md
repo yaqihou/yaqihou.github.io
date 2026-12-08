@@ -348,12 +348,14 @@ the layout; a new layout (resize, crossing the 900px breakpoint, font load) re-m
 and continues from the current dock progress. Frames only write transforms and opacities,
 and nothing runs once settled. Other pages and reduced motion keep the wordmark as it is.
 
-Arriving on the home page from another page of the site (a click on a same-site link,
-marked by `navigation.js` in session storage and read once by `theme.js`; not a direct
-visit, a reload, a history move or a link to a fragment), the dock plays backwards once as
-an entrance, on a clock rather than the scroll: the name starts docked, as the wordmark the
-previous page showed, and lifts out of it 300ms after the navigation began (after the
-page's 220ms cross-fade), over 1.05 seconds with sine easing, unfolding into "Yaqi Hou."
+On the first view of the home page in a browser session (`field.js` then marks
+`yaqihou-home-seen` in session storage), and on arriving at it from another page of the
+site (a click on a same-site link, marked by `navigation.js` in session storage and read
+once by `theme.js`), the dock plays backwards once as an entrance; later direct visits,
+reloads, history moves and links to a fragment have none. It runs on a clock rather than
+the scroll: the name starts docked, as the wordmark the previous page showed, and lifts out
+of it 260ms after the navigation began (after the page's 220ms cross-fade), over 0.85
+seconds with sine easing, unfolding into "Yaqi Hou."
 while the wordmark settles to its faint 25%. It plays only from the top of the page; if
 the visitor scrolls meanwhile, the scroll spring takes over at the current position and
 speed. To avoid a pop when `field.js` (deferred) takes over, `theme.js` sets the dock's
