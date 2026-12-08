@@ -98,9 +98,10 @@ Drawing continues when focus changes and stops while the artwork is offscreen.
 Browsers may throttle hidden tabs; ambient motion follows elapsed time on return.
 Reduced-motion visitors get a static composition. At widths of 900px or less and on
 touch/coarse-pointer devices the same canvas becomes a wide band of threads bent slowly by
-two-source interference; a finger or pressed mouse gently parts the threads it touches and
-they settle, while a hovering mouse only brushes them. Resizing across the 900px breakpoint
-unfolds the rings into the band (or gathers the band back into rings) over about 1.4 seconds.
+two-source interference; a finger or pressed mouse parts the threads it touches by about
+one thread gap, the bend spreads to a few neighbours and settles, while a hovering mouse only
+brushes them. Resizing across the 900px breakpoint carries the shape across the page as the
+rings unfold into the band (or the band gathers back into rings) over about 1.4 seconds.
 The artwork has no caption or pause label.
 
 Same-origin page navigation uses a short native cross-fade in supporting browsers;

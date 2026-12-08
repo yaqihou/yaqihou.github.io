@@ -236,26 +236,35 @@ appear as rows that swell and flatten. The motion is unhurried: the wave turns a
 0.45 rad/s with a wavelength of 13% of the band's width (at most 560px), and the
 sources' spacing and centre breathe over minutes, so the fringes drift. Each thread
 is a string of the rings' damped springs (55/s², 450/s², 10/s), pinned at its ends.
-A finger or a pressed mouse parts the threads near the contact (a radius of 12% of
-the band height, 16–26px) with a smooth, soft-centred push; the bend travels a little
-way and settles within a second, displacing a thread by a few pixels. A hovering
-mouse only brushes them, at 30% strength. Distant threads and points are rejected
+A finger or a pressed mouse parts the threads around the contact (a radius of 22%
+of the band height, 30–52px) with a smooth, soft-centred push: a tap lifts the nearest
+threads by about one thread gap (around 15px) and carries into two or three neighbours
+on each side, a drag leaves a wake of the same size, and the band settles below half a
+pixel within about 0.7 seconds of release. A hovering mouse only brushes them, at 30%
+strength (about 5px). Distant threads and points are rejected
 before any distance is computed, and settled threads sleep. Vertical swipes still
 scroll the page. The band redraws at 30 frames a second, at full rate only while
 touched, settling or transforming, and caps pixel density at 1.5. Like the rings, it
 is a picture of interference, not a solver; it stops offscreen and is static under
 reduced motion.
 
-Crossing the breakpoint transforms one shape into the other over 1.4 seconds. Every
+Crossing the breakpoint transforms one shape into the other over 1.4 seconds, and the
+shape travels continuously from where it was on the page to where it lands. Every
 shape is written as 46 closed loops: a ring strand cut open at its leftmost and
-rightmost points, or a band thread traced out and back. The old shape is fitted,
-centred, into the resized canvas (the ring to the band's height, the band to the
-square's width), and each loop eases (cubic in-out, 0.95s) into its new form,
-staggered over 0.45s from the inner strand outward. Narrowing the window stretches
-the rings open into threads; widening gathers the threads back into rings. The 46
-strands share the band's threads; one per thread stays and the rest fade onto it.
-Crossing back mid-way reverses the running transition. There is no transition on
-first load, offscreen, or under reduced motion.
+rightmost points, or a band thread traced out and back. The canvas both moves (beside
+the text, then below it) and resizes, so the transformation is drawn in page
+coordinates on a temporary fixed overlay (no pointer events, hidden from assistive
+technology, under the sticky header) while the real canvas stays blank. Each loop eases
+(cubic in-out, 0.95s) from its old place and form into its new one, staggered over 0.45s
+from the inner strand outward. Narrowing the window stretches the rings open into
+threads; widening gathers the threads back into rings. The 46 strands share the band's
+threads; one per thread stays and the rest fade onto it. The band's faded margins are
+reproduced along each loop's ends in proportion to how band-like it is, which also keeps
+the cut ends hidden while threads gather into rings; a loop's return arc fades as it
+flattens onto its outward arc. The overlay follows scrolling and hands off to the real
+canvas at the end. Crossing back mid-way starts again from the shape on screen. There is
+no transition on first load, under reduced motion, or when neither the old nor the new
+position is in view.
 
 The concept is abstract, inspired by overlapping curves and interference. It is not
 a physical simulation or data plot. The canvas is decorative and hidden from the

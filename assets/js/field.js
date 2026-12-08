@@ -33,7 +33,8 @@
   function canDraw() {
     return visible && width > 0 && height > 0;
   }
-  function canAnimate() { return canDraw() && !reducedMotion.matches; }
+  // A transition runs to its end even if the canvas scrolls out of view meanwhile.
+  function canAnimate() { return (visible || !!morph) && width > 0 && height > 0 && !reducedMotion.matches; }
   function stop() {
     cancelAnimationFrame(frame);
     frame = 0;
@@ -48,7 +49,7 @@
     stop();
   }
   function resetForce() {
-    morph = null;
+    endMorph();
     settle();
   }
   function palette() {
@@ -100,8 +101,8 @@
     const wave = bandWave();
     const spacing = width / bandPoints;
     const count = bandPoints + 1;
-    // A fingertip-sized contact, about two thread gaps across.
-    const radius = Math.max(16, Math.min(26, height * .12));
+    // A soft contact about three thread gaps in radius, so a touch carries to its neighbours.
+    const radius = Math.max(30, Math.min(52, height * .22));
     const contactLeft = Math.min(pointer.x, pointer.previousX) - radius;
     const contactRight = Math.max(pointer.x, pointer.previousX) + radius;
     const contactTop = Math.min(pointer.y, pointer.previousY) - radius;
@@ -140,7 +141,7 @@
                 // around the contact in gentle bends rather than kinks. A hover only brushes.
                 const contact = 1 - distanceSquared / (radius * radius);
                 const side = ry / Math.sqrt(ry * ry + radius * radius * .09);
-                ay += pointer.strength * (side * 80 * radius + sweepY * speedScale * 4) * contact * contact;
+                ay += pointer.strength * (side * 85 * radius + sweepY * speedScale * 4) * contact * contact;
               }
             }
           }
@@ -302,109 +303,159 @@
   // Transition between ring and band. Either shape is written as 46 closed loops of
   // 2 × LOOP points: a ring strand cut at its leftmost and rightmost points, or a band
   // thread traced out and back. Strands share band threads (46 onto 9–17); the extras
-  // fade. Loops interpolate point by point, staggered from the inner strand outward, so
-  // the rings stretch open into threads, or gather back into rings. Crossing back
-  // mid-way reverses the running transition (outer strands first) instead of starting
-  // over, so the shape never compounds the two canvases' different scales.
-  const LOOP = 96;
+  // fade. The canvas moves and resizes at the breakpoint, so loops interpolate in page
+  // space on a fixed overlay, staggered from the inner strand outward: the rings travel
+  // and stretch open into threads, or the threads gather back into rings where the
+  // square now sits. Crossing back mid-way starts from the shape on screen.
+  const LOOP = 128;
   const STAGGER = .45;
   const SPAN = .95;
+  let overlay = null;
+  let overlayContext = null;
+  let place = null; // the canvas's page position at the last frame
+  function locate() {
+    const box = canvas.getBoundingClientRect();
+    place = { left: box.left + scrollX, top: box.top + scrollY };
+    return box;
+  }
   function threadOf(strand) { return Math.min(bandThreads - 1, Math.floor(strand * bandThreads / STRANDS)); }
   function blankShape() {
-    return Array.from({ length: STRANDS }, () => ({ points: new Float64Array(LOOP * 4), ink: 0, accent: 0 }));
+    return Array.from({ length: STRANDS }, () => ({ points: new Float64Array(LOOP * 4), ink: 0, accent: 0, band: 0 }));
   }
-  function fillShape(shape) {
+  // The live shape in page coordinates, given the canvas's page offset.
+  function fillShape(shape, left, top) {
     if (mode === 'ring') {
       const ambient = drift();
-      shape.forEach(({ points }, line) => {
+      shape.forEach((loop, line) => {
         placeStrand(line, ...ambient);
-        const { x, y, dx, dy, left, right } = strands[line];
+        const { x, y, dx, dy, left: first, right } = strands[line];
         const n = x.length;
-        const forward = (right - left + n) % n;
+        const forward = (right - first + n) % n;
         let o = 0;
-        for (const [start, span] of [[left, forward], [right, n - forward]]) {
+        for (const [start, span] of [[first, forward], [right, n - forward]]) {
           for (let s = 0; s < LOOP; s++) {
             const f = start + s / (LOOP - 1) * span, i = Math.floor(f) % n, j = (i + 1) % n, a = f % 1;
-            points[o++] = (x[i] + dx[i]) * (1 - a) + (x[j] + dx[j]) * a;
-            points[o++] = (y[i] + dy[i]) * (1 - a) + (y[j] + dy[j]) * a;
+            loop.points[o++] = left + (x[i] + dx[i]) * (1 - a) + (x[j] + dx[j]) * a;
+            loop.points[o++] = top + (y[i] + dy[i]) * (1 - a) + (y[j] + dy[j]) * a;
           }
         }
-        shape[line].ink = line > 36 ? 0 : .72;
-        shape[line].accent = line > 36 ? .8 : 0;
+        loop.ink = line > 36 ? 0 : .72;
+        loop.accent = line > 36 ? .8 : 0;
+        loop.band = 0;
       });
       return shape;
     }
     const wave = bandWave();
-    shape.forEach(({ points }, strand) => {
+    shape.forEach((loop, strand) => {
       const line = threadOf(strand);
       for (let s = 0; s < LOOP; s++) {
-        const x = s / (LOOP - 1) * width, y = threadY(wave, line, x), back = (LOOP * 2 - 1 - s) * 2;
-        points[s * 2] = points[back] = x;
-        points[s * 2 + 1] = points[back + 1] = y;
+        const x = s / (LOOP - 1) * width, back = (LOOP * 2 - 1 - s) * 2;
+        loop.points[s * 2] = loop.points[back] = left + x;
+        loop.points[s * 2 + 1] = loop.points[back + 1] = top + threadY(wave, line, x);
       }
       // One strand per thread stays visible; the others fade onto it.
       const keep = !strand || threadOf(strand - 1) !== line;
       const isAccent = line >= bandThreads - 3;
-      shape[strand].ink = keep && !isAccent ? .72 : 0;
-      shape[strand].accent = keep && isAccent ? .8 : 0;
+      loop.ink = keep && !isAccent ? .72 : 0;
+      loop.accent = keep && isAccent ? .8 : 0;
+      loop.band = 1;
     });
     return shape;
   }
   function blend() {
     const { from, to, now } = morph;
-    // The old canvas had another size and aspect: fit its shape, centred, into this one.
-    const fit = Math.min(width / morph.width, height / morph.height);
-    const offsetX = (width - morph.width * fit) / 2, offsetY = (height - morph.height * fit) / 2;
-    fillShape(to);
+    locate();
+    fillShape(to, place.left, place.top);
     now.forEach((loop, strand) => {
-      const order = strand / (STRANDS - 1);
-      let e = Math.max(0, Math.min(1, (morph.time - (morph.outward ? order : 1 - order) * STAGGER) / SPAN));
+      let e = Math.max(0, Math.min(1, (morph.time - strand / (STRANDS - 1) * STAGGER) / SPAN));
       e = e < .5 ? 4 * e * e * e : 1 - (2 - 2 * e) ** 3 / 2;
-      const a = from[strand].points, b = to[strand].points, out = loop.points;
-      for (let i = 0; i < out.length; i += 2) {
-        out[i] = (offsetX + a[i] * fit) * (1 - e) + b[i] * e;
-        out[i + 1] = (offsetY + a[i + 1] * fit) * (1 - e) + b[i + 1] * e;
-      }
-      loop.ink = from[strand].ink * (1 - e) + to[strand].ink * e;
-      loop.accent = from[strand].accent * (1 - e) + to[strand].accent * e;
+      const a = from[strand], b = to[strand], out = loop.points;
+      for (let i = 0; i < out.length; i++) out[i] = a.points[i] * (1 - e) + b.points[i] * e;
+      for (const key of ['ink', 'accent', 'band']) loop[key] = a[key] * (1 - e) + b[key] * e;
     });
   }
+  function rgb(color) {
+    ctx.fillStyle = color;
+    const value = ctx.fillStyle;
+    return value[0] === '#' ? [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16)).join(',') :
+      value.slice(value.indexOf('(') + 1, value.lastIndexOf(')')).split(',').slice(0, 3).join(',');
+  }
   function drawMorph() {
-    if (!canDraw()) return;
-    blend();
+    if (!width || !height) return;
     ctx.clearRect(0, 0, width, height);
-    ctx.lineWidth = .85;
-    for (const { points, ink: inkAlpha, accent: accentAlpha } of morph.now) {
-      ctx.beginPath();
-      for (let i = 0; i < points.length; i += 2) {
-        if (i === 0) ctx.moveTo(points[i], points[i + 1]); else ctx.lineTo(points[i], points[i + 1]);
-      }
-      ctx.closePath();
-      // A strand changing colour crossfades between the two inks.
-      for (const [style, alpha] of [[ink, inkAlpha], [accent, accentAlpha]]) {
-        if (alpha < .01) continue;
-        ctx.strokeStyle = style;
-        ctx.globalAlpha = alpha;
-        ctx.stroke();
+    blend();
+    if (!overlay) {
+      overlay = document.createElement('canvas');
+      overlay.className = 'field-transition';
+      overlay.setAttribute('aria-hidden', 'true');
+      overlayContext = overlay.getContext('2d');
+      document.body.append(overlay);
+    }
+    const viewWidth = root.clientWidth, viewHeight = root.clientHeight;
+    const dpr = Math.min(devicePixelRatio || 1, mode === 'band' ? 1.5 : 2);
+    if (overlay.width !== Math.round(viewWidth * dpr) || overlay.height !== Math.round(viewHeight * dpr)) {
+      overlay.width = Math.round(viewWidth * dpr);
+      overlay.height = Math.round(viewHeight * dpr);
+    }
+    const c = overlayContext;
+    // Page to viewport, read every frame so scrolling mid-transition stays aligned.
+    c.setTransform(dpr, 0, 0, dpr, -scrollX * dpr, -scrollY * dpr);
+    c.clearRect(scrollX, scrollY, viewWidth, viewHeight);
+    c.lineWidth = .85;
+    const tones = [[rgb(ink), 'ink'], [rgb(accent), 'accent']];
+    for (const loop of morph.now) {
+      const { points } = loop;
+      // The band's CSS edge fade, applied along each loop's own ends, so a thread arrives
+      // faded and a ring's cut ends stay hidden until they meet.
+      const x0 = points[0], y0 = points[1], x1 = points[LOOP * 2 - 2], y1 = points[LOOP * 2 - 1];
+      const fade = Math.hypot(x1 - x0, y1 - y0) > 1 && loop.band > .01;
+      for (const [color, key] of tones) {
+        if (loop[key] < .01) continue;
+        if (fade) {
+          const gradient = c.createLinearGradient(x0, y0, x1, y1);
+          gradient.addColorStop(0, `rgba(${color},${1 - loop.band})`);
+          gradient.addColorStop(.12, `rgb(${color})`);
+          gradient.addColorStop(.88, `rgb(${color})`);
+          gradient.addColorStop(1, `rgba(${color},${1 - loop.band})`);
+          c.strokeStyle = gradient;
+        } else c.strokeStyle = `rgb(${color})`;
+        // Out and back are drawn apart: as a loop flattens into a thread its return arc
+        // fades, since two antialiased strokes on one line would read darker than the band.
+        for (const [from, to, alpha] of [[0, LOOP, 1], [LOOP - 1, LOOP * 2 + 1, 1 - loop.band]]) {
+          if (alpha * loop[key] < .01) continue;
+          c.beginPath();
+          for (let p = from; p < to; p++) {
+            const i = p % (LOOP * 2) * 2;
+            if (p === from) c.moveTo(points[i], points[i + 1]); else c.lineTo(points[i], points[i + 1]);
+          }
+          c.globalAlpha = alpha * loop[key];
+          c.stroke();
+        }
       }
     }
-    ctx.globalAlpha = 1;
+    c.globalAlpha = 1;
   }
+  function endMorph() {
+    morph = null;
+    overlay?.remove();
+    overlay = overlayContext = null;
+  }
+
   function resize() {
     const next = desktopWidth.matches && !coarsePointer.matches ? 'ring' : 'band';
-    // Only a shape the visitor has seen move is worth transforming: not on first load,
-    // offscreen, or under reduced motion. A resize within one mode keeps a transition going.
-    const from = next !== mode && canAnimate() && (paths.length || threads.length) ? {
-      from: fillShape(blankShape()), width, height,
-      time: morph ? STAGGER + SPAN - morph.time : 0, outward: !morph || !morph.outward,
-    } : null;
+    // The shape as last drawn, in page coordinates: mid-transition, the blend on screen.
+    const from = next !== mode && !reducedMotion.matches && place && width && (paths.length || threads.length) ?
+      morph ? morph.now.map(loop => ({ ...loop, points: loop.points.slice() })) :
+        fillShape(blankShape(), place.left, place.top) : null;
+    const wasVisible = visible;
     const running = next === mode ? morph : null;
     mode = next;
-    resetForce();
-    const rect = canvas.getBoundingClientRect();
-    width = rect.width;
-    height = rect.height;
+    settle();
+    const box = locate();
+    width = box.width;
+    height = box.height;
     if (!width || !height) {
+      endMorph();
       width = height = 0;
       paths = [];
       strands = [];
@@ -426,7 +477,11 @@
       strands = [];
       makeBand();
     }
-    morph = from ? { ...from, to: blankShape(), now: blankShape() } : running;
+    // Not on first load or under reduced motion, nor when both places are out of view.
+    const inView = box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
+    if (from && (wasVisible || inView)) morph = { from, to: blankShape(), now: blankShape(), time: 0 };
+    else if (running) morph = running;
+    else endMorph();
     paint();
     wake();
   }
@@ -446,8 +501,8 @@
     else phase = (phase + elapsed * .00016) % (Math.PI * 10);
     if (morph) {
       morph.time += dt;
-      if (morph.time > STAGGER + SPAN) morph = null;
-    }
+      if (morph.time > STAGGER + SPAN) endMorph();
+    } else locate(); // remember where the shape is, should the next frame cross the breakpoint
     paint(dt);
     pointer.previousX = pointer.x;
     pointer.previousY = pointer.y;
@@ -493,7 +548,7 @@
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (!visible) resetForce();
+    if (!visible && !morph) resetForce();
     else { paint(); wake(); }
   }).observe(canvas);
   document.addEventListener('visibilitychange', release);
