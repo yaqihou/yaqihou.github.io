@@ -97,8 +97,11 @@ springs carry the bend and momentum along each strand before it settles. The can
 Drawing continues when focus changes and stops while the artwork is offscreen.
 Browsers may throttle hidden tabs; ambient motion follows elapsed time on return.
 Reduced-motion visitors get a static composition. At widths of 900px or less and on
-touch/coarse-pointer devices the same canvas becomes a wide band of threads bent by
-two-source interference; taps and drags send ripples through it. The artwork has no caption or pause label.
+touch/coarse-pointer devices the same canvas becomes a wide band of threads bent slowly by
+two-source interference; a finger or pressed mouse gently parts the threads it touches and
+they settle, while a hovering mouse only brushes them. Resizing across the 900px breakpoint
+unfolds the rings into the band (or gathers the band back into rings) over about 1.4 seconds.
+The artwork has no caption or pause label.
 
 Same-origin page navigation uses a short native cross-fade in supporting browsers;
 ordinary navigation remains the fallback. Reduced motion disables the page fade.
