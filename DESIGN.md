@@ -474,6 +474,56 @@ handles the two geometry animations; algebra uses CSS.
 Reduced motion retains color, underline, and focus feedback with static diagrams.
 On mobile, the entries stack vertically. Directional arrows have been removed.
 
+### Writing, posts and the project gallery
+
+Writing and the series index use the reading layout: a sticky contents sidebar and a prose
+column. The Writing page is a general index: a Series shelf (each series a row with a fine
+accent rule on its left, its title, accent subtitle, one-line blurb and "N parts · date"), then
+All posts, newest first, with the date in a left column and a small muted label under each
+standfirst naming its series and part, or its topic. Nothing on the page is specific to one
+series. Post lists are open rows separated by fine rules: a small number, the title with its
+standfirst, and the date; at 720px and below the date drops under the title.
+
+A series part opens with a "where we are" strip between fine rules: a muted line naming the
+part and act, then the acts as small groups of numbered squares (fine-ruled outlines, the current
+part filled with the accent), and two columns, "This part covers" and "You'll come away with",
+under small accent labels (one column on mobile). The series hub shows the same structure as a
+map: three act columns under an accent rule, each a fine vertical line with accent dots for its
+parts (number, Afacad title, muted note); the columns stack on mobile. The read-all page prints
+every part in order with an act label, a part heading and the same two lines, its sidebar
+listing the parts by act.
+
+A post heading stacks a small accent kicker ("Part N of …", linked to the series), the
+Afacad title, a muted Afacad standfirst, and a meta line with date, reading time and a
+chartreuse Draft flag while a post is unpublished. Citations are small raised accent numbers
+linking to a numbered References list set in a smaller size under a fine rule. Body text
+carries a light touch of emphasis: three to five key terms or phrases per post in Public Sans
+600 (`<strong>`), at most one per paragraph, never in headings, links or the friend line.
+There is no italic face, so `<em>` is reserved for titles and rare stress. The closing
+"What I'd tell a friend" line sits between fine rules under a small accent label. Every post
+ends with one, series part or standalone: one or two plain sentences of advice, no emphasis. The pager
+shows previous and next as two columns of muted labels and titles, stacked on mobile. A code-
+name glossary is a two-column definition list with fine rules, one column on mobile.
+
+A screenshot in a post sits in the same figure as a diagram: full column width, a fine
+`--line` border on the surface colour, and a muted caption saying what is shown.
+
+Diagrams are inline SVG drawn with the palette variables: outlined boxes, accent-outlined
+boxes for the main actors, dashed zones for machines, solid wires for calls and dashed
+wires for watching. Each diagram has a wide and a tall drawing; the tall one replaces the
+wide one at 900px and below so text never drops under about 14px. Diagrams carry a title,
+a description and a caption, and never show hosts, ports or addresses. Simple charts use
+the same classes: accent bars, muted (`--line`) bars for the rest, a chartreuse bar for the one
+value to notice, fine rules for axes, and direct labels instead of legends.
+
+The Projects gallery leads with the product, not the code. Projects sit in groups, each with an
+Afacad heading and a muted intro line. Each entry is a screenshot (fine border, caption saying
+what is shown and what was blurred) beside the name, an accent one-line pitch, what it does
+in two or three sentences, three highlights marked with short accent dashes, a muted status
+line, and "The story" links to its posts. There is no stack list. A project without a safe
+screenshot shows a dashed "Screenshot coming" placeholder of the same proportions with the
+reason in muted text. At 900px and below the screenshot stacks above the text.
+
 These additions reuse the existing palette, fonts, native disclosures, and focus
 styles. The homepage retains the interference artwork as its main visual moment.
 

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" id="top" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projects | Yaqi Hou</title>
+  <meta name="description" content="Things Yaqi Hou has built: a research desk, a reading desk, a diary of AI work, a control room and more.">
+  <meta name="author" content="Yaqi Hou">
+  <meta name="theme-color" content="#f8f7fb">
+  <meta property="og:title" content="Projects | Yaqi Hou">
+  <meta property="og:description" content="Things Yaqi Hou has built: a research desk, a reading desk, a diary of AI work, a control room and more.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <link rel="alternate" type="application/atom+xml" title="Yaqi Hou: Writing" href="/feed.xml">
+  <script src="/assets/js/theme.js"></script>
+  <link rel="preload" href="/assets/fonts/afacad-0.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/navigation.js" defer></script>
+
+  <script data-goatcounter="https://yaqihou.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body class="page-projects gallery-page">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="wordmark" href="/" aria-label="Yaqi Hou, home">yh<span aria-hidden="true">.</span></a>
+    <nav id="site-nav" class="site-nav" aria-label="Main navigation"><a href="/">Home</a>
+<a href="/professional.html">Work</a>
+<a href="/research.html">Research</a>
+<a href="/publications.html">Publications</a>
+<a href="/writing.html">Writing</a>
+<a href="/projects.html" aria-current="page">Projects</a>
+<a href="/aboutme.html">About</a></nav>
+    <div class="header-actions">
+      <button class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" hidden><span class="moon-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.1A8 8 0 0 1 9.9 4 8 8 0 1 0 20 14.1Z"/></svg></span><span class="sun-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></span><span class="theme-label">Dark</span></button>
+      <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="site-nav" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><span>Menu</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main-content" class="detail-page">
+  <header class="page-heading"><h1 id="projects-title">Projects</h1></header>
+  <div class="gallery-intro prose">
+    <p>Things I've built, and what each one does. I make tools when something in my week annoys me enough, and I keep them only if I keep using them.</p>
+    <p>The screenshots are real, with private details removed or blurred.</p>
+  </div>
+<section class="project-group" id="home-cooked" aria-labelledby="home-cooked-title">
+<header class="project-group-head"><h2 id="home-cooked-title">Home-cooked apps, 2026</h2><p>Tools I built for myself in the evenings, with AI agents doing most of the typing. Each one started from an annoyance in my own week. How they were made, and what went wrong, is told in <a href="/posts/home-cooked-software.html">Home-Cooked Software</a>.</p></header>
+<div class="project-list">
+<article class="project-entry" id="holding-floor" aria-labelledby="holding-floor-title">
+<figure class="project-shot"><img src="/assets/img/projects/holding-floor.webp" width="1440" height="900" alt="Holding Floor&#x27;s Histogram page in its dark terminal style: the distribution of Apple&#x27;s daily returns over three years as blue bars with a normal curve, and yesterday&#x27;s return highlighted in yellow near plus one sigma." loading="lazy" decoding="async"><figcaption><code>AAPL HSTG</code>: how unusual was yesterday? Public market data. <a class="shot-more" href="/assets/img/projects/holding-floor-2.webp">Another view: AAPL with its MACD indicator</a></figcaption></figure>
+<div class="project-text">
+<h3 id="holding-floor-title">Holding Floor</h3>
+<p class="project-tagline">A research desk for funds and stocks.</p>
+<p>Every night an agent researches the market and argues a case; every morning I read it on a trading-floor style terminal. Type a ticker and a command, and it draws charts, indicators, filings and a primer that teaches me what I'm looking at.</p>
+<ul class="project-highlights"><li>A command field: a ticker and a verb, like a professional terminal</li><li>Every number computed by one engine, never by the model</li><li>A nightly brief that argues instead of reciting</li></ul>
+<p class="project-status">In use by a small investment club I'm part of.</p>
+<p class="project-story-label">The story</p><ul class="project-posts"><li><a href="/posts/2026-12-09-growing-without-a-blueprint.html">Part 1: Growing it without a blueprint</a></li><li class="is-coming">Part 8: Letting plain code check the AI <span>(coming soon)</span></li><li class="is-coming">Part 9: A thousand tests and still wrong <span>(coming soon)</span></li></ul>
+</div>
+</article>
+<article class="project-entry" id="focus" aria-labelledby="focus-title">
+<figure class="project-shot"><img src="/assets/img/projects/focus.webp" width="1440" height="900" alt="FOCUS&#x27;s Archive: a sidebar of sources and triage counts, and a list of items from podcasts and Hacker News, each labelled must read, relevant or maybe with a one-line reason." loading="lazy" decoding="async"><figcaption>The archive, with private sources hidden.</figcaption></figure>
+<div class="project-text">
+<h3 id="focus-title">FOCUS</h3>
+<p class="project-tagline">Reading everything so I don't have to.</p>
+<p>One reading desk for everything I follow: chat channels, videos, Hacker News, new papers, my read-later list and voice notes. Models sort each item into must-read, maybe or noise, and write a short briefing I read with my coffee.</p>
+<ul class="project-highlights"><li>Triage into must-read, maybe and noise</li><li>A morning briefing across every source</li><li>Search, an archive and a graph of related items</li></ul>
+<p class="project-status">In daily use. An agent mode for asking questions across everything is in development.</p>
+<p class="project-story-label">The story</p><ul class="project-posts"><li class="is-coming">Part 7: Three small apps, three surprises <span>(coming soon)</span></li></ul>
+</div>
+</article>
+<article class="project-entry" id="daybook" aria-labelledby="daybook-title">
+<figure class="project-shot"><img src="/assets/img/projects/daybook.webp" width="1440" height="1150" alt="Daybook&#x27;s Overview: time spent with AI agents today, this week and this month, a streak, a daily chart split by machine, weekly totals, an hour-of-day chart and a calendar heat map." loading="lazy" decoding="async"><figcaption>Real data; spend and free text removed.</figcaption></figure>
+<div class="project-text">
+<h3 id="daybook-title">Daybook</h3>
+<p class="project-tagline">A diary my AI agents write.</p>
+<p>Reads the records my coding agents leave behind, on every machine, and turns them into days, weeks and projects: what I asked, where, and for how long. It tells me where I stopped yesterday and which threads are still open.</p>
+<ul class="project-highlights"><li>“Where you stopped” across every project</li><li>Days, weeks and months of work at a glance</li><li>A cheap model reads a small digest, never the full transcripts</li></ul>
+<p class="project-status">In daily use.</p>
+<p class="project-story-label">The story</p><ul class="project-posts"><li class="is-coming">Part 2: Keeping the record <span>(coming soon)</span></li><li class="is-coming">Part 3: Reading my own record <span>(coming soon)</span></li></ul>
+</div>
+</article>
+<article class="project-entry" id="central-command" aria-labelledby="central-command-title">
+<figure class="project-shot"><img src="/assets/img/projects/central-command.webp" width="1440" height="780" alt="Central Command&#x27;s Apps page: seven running apps as cards, each with open, restart, stop and terminal buttons." loading="lazy" decoding="async"><figcaption>The real control room; machine names replaced.</figcaption></figure>
+<div class="project-text">
+<h3 id="central-command-title">Central Command</h3>
+<p class="project-tagline">A control room for apps nobody else will use.</p>
+<p>Starts, watches and opens every app on my workstation from one page, from any of my devices, and schedules the jobs that run overnight. Every page has a command-line twin, so agents use it the same way I do.</p>
+<ul class="project-highlights"><li>One page for every app: open, restart, read the logs</li><li>Overnight routines managed in one place</li><li>Private by design: never on the public internet</li></ul>
+<p class="project-status">In daily use.</p>
+<p class="project-story-label">The story</p><ul class="project-posts"><li class="is-coming">Part 4: Small services on one box <span>(coming soon)</span></li></ul>
+</div>
+</article>
+<article class="project-entry" id="wis" aria-labelledby="wis-title">
+<figure class="project-shot"><img src="/assets/img/projects/wis.webp" width="1440" height="900" alt="What I&#x27;ve Spent&#x27;s Overview: a stacked bar chart of spending per month by category over two years, with every amount blurred and no axis values." loading="lazy" decoding="async"><figcaption>Every amount, merchant and account removed. Only the shape is left.</figcaption></figure>
+<div class="project-text">
+<h3 id="wis-title">WIS</h3>
+<p class="project-tagline">What I've spent, without a model touching a number.</p>
+<p>Imports card and bank statements, checks each against its own printed totals, labels every transaction (rules first, a model second, me last), and shows where the money went: by category, by person, by trip.</p>
+<ul class="project-highlights"><li>Every statement reconciled to its own totals</li><li>Labels from rules, then a model, then me</li><li>A second export format checks the first, row for row</li></ul>
+<p class="project-status">In use.</p>
+<p class="project-story-label">The story</p><ul class="project-posts"><li class="is-coming">Part 8: Letting plain code check the AI <span>(coming soon)</span></li></ul>
+</div>
+</article>
+<article class="project-entry" id="roth" aria-labelledby="roth-title">
+<figure class="project-shot"><img src="/assets/img/projects/roth.webp" width="1440" height="900" alt="ROTH&#x27;s Overview: today not logged yet, with check-in and work-from-home buttons, and an office-attendance card at 80 percent, on track against its target." loading="lazy" decoding="async"><figcaption>The real overview.</figcaption></figure>
+<div class="project-text">
+<h3 id="roth-title">ROTH</h3>
+<p class="project-tagline">Rhythm Of The Hybrid: a planner for office days.</p>
+<p>Logs where I worked, checks it against a hybrid-work policy over rolling periods, and answers the question a spreadsheet can't: if I work from home on these days next week, am I still fine at the end of the quarter?</p>
+<ul class="project-highlights"><li>Try a plan before committing to it</li><li>Works offline, keeps data on my own machines</li><li>Checks the policy over every rolling window</li></ul>
+<p class="project-status">In real daily use.</p>
+<p class="project-story-label">The story</p><ul class="project-posts"><li class="is-coming">Part 7: Three small apps, three surprises <span>(coming soon)</span></li></ul>
+</div>
+</article>
+<article class="project-entry" id="poll-bot" aria-labelledby="poll-bot-title">
+<figure class="project-shot"><img src="/assets/img/projects/poll-bot.webp" width="1440" height="900" alt="The bot&#x27;s admin dashboard: cards for bot status, open requests, unresolved errors, the last backup and pending actions, with recent errors and activity below." loading="lazy" decoding="async"><figcaption>The admin dashboard; the club's name and logo removed.</figcaption></figure>
+<div class="project-text">
+<h3 id="poll-bot-title">The poll bot</h3>
+<p class="project-tagline">Weighted votes for a small club.</p>
+<p>A chat bot that turns a trade idea into a structured proposal (what, why, the risk, the exit) and runs a weighted vote on it, with a small dashboard and a report after each round.</p>
+<ul class="project-highlights"><li>A step-by-step proposal form</li><li>Votes that carry each member's weight</li><li>A dashboard and reports for the organiser</li></ul>
+<p class="project-status">In use by the club.</p>
+<p class="project-story-label">The story</p><ul class="project-posts"><li class="is-coming">Part 7: Three small apps, three surprises <span>(coming soon)</span></li></ul>
+</div>
+</article>
+<article class="project-entry" id="lms" aria-labelledby="lms-title">
+<figure class="project-shot"><img src="/assets/img/projects/lms.webp" width="1440" height="900" alt="The LMS dashboard&#x27;s Domains page: request counts per website as horizontal bars of fetched, cached and failed requests, and requests over time." loading="lazy" decoding="async"><figcaption>Which sites the web fetcher read this week. One private domain relabelled. <a class="shot-more" href="/assets/img/projects/lms-2.webp">Another view: the services overview</a></figcaption></figure>
+<div class="project-text">
+<h3 id="lms-title">LMS</h3>
+<p class="project-tagline">One toolbox for every app.</p>
+<p>The shared services behind everything else: search embeddings, speech to text, a gateway to language models, a polite web fetcher and a system monitor. They sleep until an app calls, and a dashboard shows who used what.</p>
+<ul class="project-highlights"><li>Heavy models loaded once, shared by every app</li><li>Services that wake on demand and sleep after</li><li>A fetcher that is polite to the sites it reads</li></ul>
+<p class="project-status">In daily use.</p>
+<p class="project-story-label">The story</p><ul class="project-posts"><li class="is-coming">Part 5: Moving shared parts into one toolbox <span>(coming soon)</span></li></ul>
+</div>
+</article>
+</div>
+</section>
+
+</main>
+
+<footer class="site-footer"><div class="footer-inner">
+  <p>© 2026 Yaqi Hou.</p>
+  <nav aria-label="Social links"><a href="https://github.com/yaqihou" target="_blank" rel="noopener">GitHub</a><a href="https://www.linkedin.com/in/yaqi-hou/" target="_blank" rel="noopener">LinkedIn</a><a href="https://orcid.org/0000-0002-4810-4613" target="_blank" rel="noopener">ORCID</a></nav>
+  <a class="back-top" href="#top">Back to top <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+</div></footer>
+
+</body>
+</html>

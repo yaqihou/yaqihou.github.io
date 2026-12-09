@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>https://yaqihou.com/feed.xml</id>
+  <title>Yaqi Hou: Writing</title>
+  <subtitle>Essays and field notes by Yaqi Hou.</subtitle>
+  <link rel="self" type="application/atom+xml" href="https://yaqihou.com/feed.xml"/>
+  <link rel="alternate" type="text/html" href="https://yaqihou.com/writing.html"/>
+  <author><name>Yaqi Hou</name><uri>https://yaqihou.com/</uri></author>
+  <updated>2026-12-09T12:01:00Z</updated>
+  <icon>https://yaqihou.com/assets/img/favicon.svg</icon>
+  <entry>
+    <id>https://yaqihou.com/posts/2026-12-09-growing-without-a-blueprint.html</id>
+    <title>Growing it without a blueprint</title>
+    <link rel="alternate" type="text/html" href="https://yaqihou.com/posts/2026-12-09-growing-without-a-blueprint.html"/>
+    <published>2026-12-09T12:01:00Z</published>
+    <updated>2026-12-09T12:01:00Z</updated>
+    <category term="Home-Cooked Software"/>
+    <summary>My biggest project grew from one overnight report into a research terminal, a layer at a time. How it happened, what it cost, and why I&#x27;m still unsure. (Part 1 of Home-Cooked Software.)</summary>
+  </entry>
+</feed>

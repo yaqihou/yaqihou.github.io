@@ -13,24 +13,33 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = (
     "index.html", "aboutme.html", "professional.html", "research.html",
-    "publications.html", "404.html",
-)
+    "publications.html", "writing.html", "projects.html", "404.html",
+) + tuple(sorted(f"posts/{path.name}" for path in (ROOT / "posts").glob("*.html") if path.name != "index.html"))
 ALIASES = tuple(f"{name}/index.html" for name in (
-    "aboutme", "professional", "research", "publications",
+    "aboutme", "professional", "research", "publications", "writing", "projects", "posts",
 ))
 PUBLIC_FILES = PAGES + ALIASES + (
-    "CNAME", ".nojekyll", "assets/css/style.css",
+    "CNAME", ".nojekyll", "feed.xml", "assets/css/style.css",
     "assets/js/navigation.js", "assets/js/theme.js", "assets/js/field.js", "assets/js/research.js", "CV/Yaqi-Hou-CV-Academia.pdf",
     "CV/Yaqi-Hou-CV-Industry.pdf",
     "licenses/afacad-OFL.txt", "licenses/publicsans-OFL.txt",
 )
 
 
+# Demos linked from posts. One that isn't published yet exists only locally, so each is optional.
+PUBLIC_FILES += tuple(name for name in ("demos/inverted-audit.html",) if (ROOT / name).is_file())
 PUBLIC_FOLDERS = ("assets/img", "assets/fonts")
 
 
+def is_post(relative):
+    """A post page: posts/<slug>.html. Checked on each request, so a new post needs no restart."""
+    parts = relative.split("/")
+    return len(parts) == 2 and parts[0] == "posts" and parts[1].endswith(".html")
+
+
 def is_public(relative):
-    return relative in PUBLIC_FILES or any(relative.startswith(folder + "/") for folder in PUBLIC_FOLDERS)
+    return (relative in PUBLIC_FILES or is_post(relative)
+            or any(relative.startswith(folder + "/") for folder in PUBLIC_FOLDERS))
 
 
 def copy_public_files(destination):
@@ -68,7 +77,7 @@ RELOAD_SCRIPT = b"""<script>(() => {
 
 def public_stamp():
     """Newest modification time among the public files: changes whenever one is saved."""
-    paths = [ROOT / name for name in PUBLIC_FILES]
+    paths = [ROOT / name for name in PUBLIC_FILES] + list((ROOT / "posts").glob("*.html"))
     for folder in PUBLIC_FOLDERS:
         paths.extend((ROOT / folder).rglob("*"))
     return str(max(path.stat().st_mtime_ns for path in paths if path.is_file()))

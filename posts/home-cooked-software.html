@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" id="top" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home-Cooked Software | Yaqi Hou</title>
+  <meta name="description" content="Home-Cooked Software: Field notes on building small apps with AI. A series in 11 parts by Yaqi Hou.">
+  <meta name="author" content="Yaqi Hou">
+  <meta name="theme-color" content="#f8f7fb">
+  <meta property="og:title" content="Home-Cooked Software | Yaqi Hou">
+  <meta property="og:description" content="Home-Cooked Software: Field notes on building small apps with AI. A series in 11 parts by Yaqi Hou.">
+  <meta property="og:type" content="article">
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <link rel="alternate" type="application/atom+xml" title="Yaqi Hou: Writing" href="/feed.xml">
+  <script src="/assets/js/theme.js"></script>
+  <link rel="preload" href="/assets/fonts/afacad-0.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/navigation.js" defer></script>
+
+  <script data-goatcounter="https://yaqihou.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body class="post-page page-series">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="wordmark" href="/" aria-label="Yaqi Hou, home">yh<span aria-hidden="true">.</span></a>
+    <nav id="site-nav" class="site-nav" aria-label="Main navigation"><a href="/">Home</a>
+<a href="/professional.html">Work</a>
+<a href="/research.html">Research</a>
+<a href="/publications.html">Publications</a>
+<a href="/writing.html" aria-current="page">Writing</a>
+<a href="/projects.html">Projects</a>
+<a href="/aboutme.html">About</a></nav>
+    <div class="header-actions">
+      <button class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" hidden><span class="moon-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.1A8 8 0 0 1 9.9 4 8 8 0 1 0 20 14.1Z"/></svg></span><span class="sun-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></span><span class="theme-label">Dark</span></button>
+      <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="site-nav" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><span>Menu</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main-content" class="detail-page">
+  <header class="page-heading post-heading">
+    <p class="post-kicker"><a href="/writing.html">Writing</a> · a series in 11 parts</p>
+    <h1 id="series-title">Home-Cooked Software</h1>
+    <p class="post-standfirst">Field notes on building small apps with AI.</p>
+    <p class="post-meta"><time datetime="2026-12-09">9 December 2026</time> · 11 parts, 1 out so far</p>
+  </header>
+  <div class="reading-layout"><aside class="contents"><nav aria-label="On this page"><p>On this page</p><ul><li><a href="#about">What this is</a></li><li><a href="#map">The map</a></li><li><a href="#parts">The parts</a></li><li><a href="#glossary">Code names</a></li><li><a href="#references">References</a></li></ul></nav></aside><article class="prose post-body">
+<section id="about"><h2>What this is</h2>
+<p>I trained in computational physics, and for years my code existed to solve equations, not to be used by anyone. I lived in the terminal: I believed the command line was everything, and I kept my hands on the keyboard, not the mouse. I now work in banking. In the autumn of 2026 I started building small apps for myself with AI agents, in the evenings, and within a couple of months I had about eight of them, a control room to run them, and a pile of notes. Somewhere along the way I changed my mind about apps: one with a real interface, shaped around how I work and made for me alone, can help in ways a command line never did.</p>
+<p>Robin Sloan once wrote: "I am the programming equivalent of a home cook."<sup class="cite"><a href="#ref-1" aria-label="Reference 1">1</a></sup> That's the spirit of the title. These are home-cooked apps, made for an audience of one (sometimes a few friends), not for sale, and kept only if they earn their place. Maggie Appleton calls the wider movement "home-cooked software".<sup class="cite"><a href="#ref-2" aria-label="Reference 2">2</a></sup> This series is my field notes from that kitchen: what I built, what went wrong, and what I'd try again.</p>
+<p>It's a journey, not a manual. I'm not a software engineer by training, and I've often found that an idea I was proud of had a name, and a literature, decades old. Where that happened I say so and point to the source.</p>
+<p>Who it's for: people who build things with AI agents and aren't, or aren't only, software engineers. Curious engineers too. Every part ends with a line I'd say to a friend over dinner. Money appears only as percentages, and one project serves a small investment club I'm part of, which I don't name.</p>
+</section>
+<section id="map"><h2>The map</h2>
+<p>The series has three acts. The first is about how the apps came to exist; the second about how they fit together on one machine; the third about how I learned to trust what the agents made. The parts come out one at a time, in order. Each part opens with a small version of this map, so you can always tell where you are.</p>
+<ol class="series-map"><li class="map-act"><p class="map-act-name"><span>Act I</span>How it grew</p><ol class="map-stops"><li><a href="/posts/2026-12-09-growing-without-a-blueprint.html"><span class="map-num" aria-hidden="true">01</span><span class="map-title"><span class="visually-hidden">Part 1: </span>Growing it without a blueprint</span><span class="map-note">How Holding Floor grew from one HTML page, the bill that growth sent, and how it felt</span></a></li><li class="is-coming"><div class="map-stop"><span class="map-num" aria-hidden="true">02</span><span class="map-title"><span class="visually-hidden">Part 2: </span>Keeping the record</span><span class="map-note">The small habits that keep my prompts and decisions, and the diary my agents write</span><span class="map-coming">Coming soon</span></div></li><li class="is-coming"><div class="map-stop"><span class="map-num" aria-hidden="true">03</span><span class="map-title"><span class="visually-hidden">Part 3: </span>Reading my own record</span><span class="map-note">Steering from small reports, when reports lie, and counting my own corrections</span><span class="map-coming">Coming soon</span></div></li></ol></li><li class="map-act"><p class="map-act-name"><span>Act II</span>How it fits together</p><ol class="map-stops"><li class="is-coming"><div class="map-stop"><span class="map-num" aria-hidden="true">04</span><span class="map-title"><span class="visually-hidden">Part 4: </span>Small services on one box</span><span class="map-note">The shape of my setup, the control room that runs it, and how it differs from microservices</span><span class="map-coming">Coming soon</span></div></li><li class="is-coming"><div class="map-stop"><span class="map-num" aria-hidden="true">05</span><span class="map-title"><span class="visually-hidden">Part 5: </span>Moving shared parts into one toolbox</span><span class="map-note">Four days of moving duplicated tools into one shared service, and one case where copying won</span><span class="map-coming">Coming soon</span></div></li><li class="is-coming"><div class="map-stop"><span class="map-num" aria-hidden="true">06</span><span class="map-title"><span class="visually-hidden">Part 6: </span>Notes passed between agents</span><span class="map-note">How separate projects hand work to each other through files, short messages and read-backs</span><span class="map-coming">Coming soon</span></div></li><li class="is-coming"><div class="map-stop"><span class="map-num" aria-hidden="true">07</span><span class="map-title"><span class="visually-hidden">Part 7: </span>Three small apps, three surprises</span><span class="map-note">Three small apps: a reading desk, a hybrid-work planner and a weighted voting bot</span><span class="map-coming">Coming soon</span></div></li></ol></li><li class="map-act"><p class="map-act-name"><span>Act III</span>How I learned to trust it</p><ol class="map-stops"><li class="is-coming"><div class="map-stop"><span class="map-num" aria-hidden="true">08</span><span class="map-title"><span class="visually-hidden">Part 8: </span>Letting plain code check the AI</span><span class="map-note">Where a model sits inside my apps, and the plain checks that get the last word</span><span class="map-coming">Coming soon</span></div></li><li class="is-coming"><div class="map-stop"><span class="map-num" aria-hidden="true">09</span><span class="map-title"><span class="visually-hidden">Part 9: </span>A thousand tests and still wrong</span><span class="map-note">Why a green test suite missed real errors, and how I audit with narrow questions now</span><span class="map-coming">Coming soon</span></div></li><li class="is-coming"><div class="map-stop"><span class="map-num" aria-hidden="true">10</span><span class="map-title"><span class="visually-hidden">Part 10: </span>Letting the AI examine me</span><span class="map-note">Viva mode, teach-back, and an ongoing experiment in having an agent audit my understanding</span><span class="map-coming">Coming soon</span></div></li><li class="is-coming"><div class="map-stop"><span class="map-num" aria-hidden="true">11</span><span class="map-title"><span class="visually-hidden">Part 11: </span>A hand on the wheel</span><span class="map-note">Taste, wrong numbers, product calls, reversals and stopping, then a look back at the series</span><span class="map-coming">Coming soon</span></div></li></ol></li></ol>
+<p class="all-link">1 of 11 parts out so far. <a href="/posts/2026-12-09-growing-without-a-blueprint.html">Start with part 1</a>.</p>
+</section>
+<section id="parts"><h2>The parts</h2>
+<ol class="post-list"><li><span class="post-number" aria-hidden="true">01</span><div><h3><a href="/posts/2026-12-09-growing-without-a-blueprint.html"><span class="visually-hidden">Part 1: </span>Growing it without a blueprint</a></h3><p>My biggest project grew from one overnight report into a research terminal, a layer at a time. How it happened, what it cost, and why I'm still unsure.</p></div><span class="part-minutes">11 min</span></li><li class="is-coming"><span class="post-number" aria-hidden="true">02</span><div><h3><span class="visually-hidden">Part 2: </span>Keeping the record</h3><p>When an agent does most of the typing, the code is easy to replace. What I asked for, and why, is not.</p></div><span class="part-minutes">Coming soon</span></li><li class="is-coming"><span class="post-number" aria-hidden="true">03</span><div><h3><span class="visually-hidden">Part 3: </span>Reading my own record</h3><p>Managers steer from reports. Cheap AI reports let one person do the same, and reading my own diary showed me what I keep correcting.</p></div><span class="part-minutes">Coming soon</span></li><li class="is-coming"><span class="post-number" aria-hidden="true">04</span><div><h3><span class="visually-hidden">Part 4: </span>Small services on one box</h3><p>How a handful of home-cooked apps came to share one machine, one toolbox and a small control room, and why that isn't quite microservices.</p></div><span class="part-minutes">Coming soon</span></li><li class="is-coming"><span class="post-number" aria-hidden="true">05</span><div><h3><span class="visually-hidden">Part 5: </span>Moving shared parts into one toolbox</h3><p>When the same tool turned up in two of my apps, an agent moved it into a shared toolbox in an evening. Then it kept happening.</p></div><span class="part-minutes">Coming soon</span></li><li class="is-coming"><span class="post-number" aria-hidden="true">06</span><div><h3><span class="visually-hidden">Part 6: </span>Notes passed between agents</h3><p>Agents forget everything between sessions, so my projects began leaving each other written notes, with me standing where the direction gets decided.</p></div><span class="part-minutes">Coming soon</span></li><li class="is-coming"><span class="post-number" aria-hidden="true">07</span><div><h3><span class="visually-hidden">Part 7: </span>Three small apps, three surprises</h3><p>A reading desk, an office-day planner and a club voting bot each surprised me once, and never in the code.</p></div><span class="part-minutes">Coming soon</span></li><li class="is-coming"><span class="post-number" aria-hidden="true">08</span><div><h3><span class="visually-hidden">Part 8: </span>Letting plain code check the AI</h3><p>In two of my apps, the model drafts, sorts and labels, but nothing it writes counts until a dull piece of code agrees.</p></div><span class="part-minutes">Coming soon</span></li><li class="is-coming"><span class="post-number" aria-hidden="true">09</span><div><h3><span class="visually-hidden">Part 9: </span>A thousand tests and still wrong</h3><p>More than a thousand passing tests let an impossible number through, which changed how I ask agents to check their own work.</p></div><span class="part-minutes">Coming soon</span></li><li class="is-coming"><span class="post-number" aria-hidden="true">10</span><div><h3><span class="visually-hidden">Part 10: </span>Letting the AI examine me</h3><p>Most of the checking in this series runs one way. Here I turn it around and ask an agent to examine what I actually understand.</p></div><span class="part-minutes">Coming soon</span></li><li class="is-coming"><span class="post-number" aria-hidden="true">11</span><div><h3><span class="visually-hidden">Part 11: </span>A hand on the wheel</h3><p>The agents did the typing. Looking back over the autumn, these are the few moments where my steering seemed to matter, and what I'd change next time.</p></div><span class="part-minutes">Coming soon</span></li></ol>
+<p>Pictures of the apps themselves are on the <a href="/projects.html">Projects</a> page.</p>
+</section>
+<section id="glossary"><h2>Code names</h2>
+<p>The apps and ideas in this series go by short code names. Each part explains the ones it uses; this list gathers them in one place, for when a name turns up before its story.</p>
+<dl class="glossary">
+<dt>Holding Floor</dt><dd>My own small terminal for funds and stocks, inspired by the Bloomberg Terminal, that grew from one overnight report. Its command-line field is <code>floor</code>.</dd>
+<dt>Daybook</dt><dd>A diary of my AI sessions: what I asked, where, and for how long. It began life as a small tool called wid.</dd>
+<dt>Central Command</dt><dd>The control room: starts, watches and opens every app from one page, with a command-line twin for agents.</dd>
+<dt>LMS</dt><dd>The shared toolbox of local services: embeddings, speech to text, a model gateway, web fetching, a system monitor.</dd>
+<dt>FOCUS</dt><dd>A reading desk that collects chats, videos, papers, a read-later list and voice recordings, and sorts them for me.</dd>
+<dt>ROTH</dt><dd>Rhythm Of The Hybrid: a helper for keeping track of office days under a hybrid policy.</dd>
+<dt>WIS</dt><dd>A personal ledger that reconciles exports from several banks.</dd>
+<dt>The poll bot</dt><dd>A chat bot and small web board for the club's votes.</dd>
+<dt>Handoff</dt><dd>A brief one project's agent writes into another project's notes.</dd>
+<dt>Viva mode</dt><dd>Asking an agent to examine my understanding instead of explaining again.</dd>
+</dl>
+</section>
+<section class="references" id="references" aria-labelledby="references-title"><h2 id="references-title">References</h2>
+<ol>
+<li id="ref-1">Robin Sloan. “An app can be a home-cooked meal.” <cite>robinsloan.com</cite>, 2020. <a href="https://www.robinsloan.com/notes/home-cooked-app/">robinsloan.com</a></li>
+<li id="ref-2">Maggie Appleton. “Home-Cooked Software and Barefoot Developers.” <cite>maggieappleton.com</cite>, 2024. <a href="https://maggieappleton.com/home-cooked-software">maggieappleton.com</a></li>
+</ol>
+</section>
+
+</article></div>
+</main>
+
+<footer class="site-footer"><div class="footer-inner">
+  <p>© 2026 Yaqi Hou.</p>
+  <nav aria-label="Social links"><a href="https://github.com/yaqihou" target="_blank" rel="noopener">GitHub</a><a href="https://www.linkedin.com/in/yaqi-hou/" target="_blank" rel="noopener">LinkedIn</a><a href="https://orcid.org/0000-0002-4810-4613" target="_blank" rel="noopener">ORCID</a></nav>
+  <a class="back-top" href="#top">Back to top <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+</div></footer>
+
+</body>
+</html>
