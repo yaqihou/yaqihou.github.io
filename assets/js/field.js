@@ -619,7 +619,7 @@
   const wordmark = hero ? document.querySelector('.site-header .wordmark') : null;
   const LOGO_FAINT = .25; // the wordmark's opacity while the name is in view
   const DOCK_MIN = () => Math.max(150, Math.min(180, innerHeight * .25)); // px of scrolling, at least
-  const dock = { on: false, value: -1, velocity: 0, length: 1, letters: [], layer: null, shown: null, arrive: null };
+  const dock = { on: false, value: -1, velocity: 0, length: 1, letters: [], layer: null, shown: null, arrive: null, restoring: 0 };
   // Each character of an element: text, box (viewport), whether it is in an accent span.
   function glyphs(element) {
     const out = [], range = document.createRange();
@@ -647,6 +647,15 @@
     if (wordmark) wordmark.style.opacity = '';
   }
   function measureDock() {
+    // The dock is an extra: should it ever fail, the name simply stays put and the
+    // artwork still draws.
+    try { buildDock(); } catch (error) {
+      undock();
+      dock.arrive = null;
+      console.error(error);
+    }
+  }
+  function buildDock() {
     // A new layout (resize, breakpoint, fonts) continues from the current progress.
     const was = dock.on ? { value: dock.value, velocity: dock.velocity } : null;
     undock();
@@ -723,7 +732,9 @@
   function dockPending() { return dock.on && (!!dock.arrive || dock.value < 0 || dock.velocity !== 0 || dock.value !== dockGoal()); }
   // Arriving from another page of the site, the name lifts out of the wordmark once, on a
   // clock rather than the scroll: after the page's cross-fade, over about a second.
-  const ARRIVE_AT = 260, ARRIVE_TIME = 850; // ms: start (after the page's 220ms cross-fade), length
+  // An entrance from another page of the site waits for the page's 220ms cross-fade; a
+  // direct visit or a reload has none and starts soon after the first paint.
+  const ARRIVE_AT = 260, ARRIVE_SOON = 120, ARRIVE_TIME = 680; // ms
   function arrive(dt) {
     const t = (performance.now() - dock.arrive.start) / ARRIVE_TIME;
     if (dockGoal() > 0) {
@@ -1116,8 +1127,36 @@
   // The animation frame reads the position itself (the scroll progress and the dock).
   if (FEATURES.scrollHero || FEATURES.nameDock) addEventListener('scroll', () => {
     if (!scroll.on && !dock.on) return;
+    // The browser restoring the scroll position (a reload, a history move) shows the
+    // state for that position at once: no entrance, no flying letters.
+    if (dock.on && dock.restoring) {
+      if (performance.now() < dock.restoring) {
+        dock.arrive = null;
+        snapDock();
+      }
+      dock.restoring = 0;
+    }
     if (canAnimate()) wake(); else snapDock();
   }, { passive: true });
+  // Any input of the visitor's own ends that window.
+  for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+    addEventListener(type, () => { dock.restoring = 0; }, { passive: true, capture: true });
+  }
+  // Dock on leave: following a link to another page of the site while the name shows,
+  // the name itself becomes the page transition's wordmark, so the browser carries it into
+  // the next page's wordmark as that page appears (style.css times it). Navigation never
+  // waits. Browsers without cross-document view transitions simply change pages.
+  addEventListener('pageswap', (event) => {
+    if (!event.viewTransition || !dock.on || clamp(dock.value) >= .5) return;
+    // Letters barely moved: the name as it stands takes their place in the snapshot.
+    dock.value = dock.velocity = 0;
+    dock.arrive = null;
+    applyDock();
+    heading.style.width = 'fit-content'; // the box of the glyphs, not the column
+    heading.style.viewTransitionName = 'site-wordmark';
+    wordmark.style.viewTransitionName = 'none';
+    try { sessionStorage.setItem('yaqihou-name-dock', String(Date.now())); } catch (_) { /* Plain morph then. */ }
+  });
   const resizer = new ResizeObserver(resize);
   resizer.observe(canvas);
   if (heading) resizer.observe(heading.parentElement); // text rewrapping moves the layout
@@ -1132,23 +1171,43 @@
   addEventListener('blur', release);
   addEventListener('focus', wake);
   addEventListener('pagehide', resetForce);
-  addEventListener('pageshow', () => { resetForce(); paint(); wake(); });
+  addEventListener('pageshow', (event) => {
+    // Back from a page this one left for (kept in the back/forward cache): undo the leave's
+    // hand-off and show the state for the current scroll position.
+    if (event.persisted) {
+      heading?.style.removeProperty('width');
+      heading?.style.removeProperty('view-transition-name');
+      wordmark?.style.removeProperty('view-transition-name');
+      dock.arrive = null;
+      snapDock();
+    }
+    resetForce();
+    paint();
+    wake();
+  });
   document.addEventListener('themechange', palette);
   reducedMotion.addEventListener('change', () => { resetForce(); resize(); });
   desktopWidth.addEventListener('change', resize);
   coarsePointer.addEventListener('change', resize);
-  palette();
-  resize();
-  // theme.js set the dock's first state before the first paint (a faint wordmark, or, on
-  // arrival from another page of the site, the name still docked); from here the inline
-  // styles carry it. The arrival plays only from the top of the page.
-  if (dock.on && root.classList.contains('dock-arrive') && dockGoal() === 0 && width > 0 && height > 0) {
-    Object.assign(dock, { value: 1, velocity: 0, shown: null, arrive: { start: Math.max(performance.now() + 60, ARRIVE_AT) } });
-    applyDock();
-    wake();
+  // theme.js set the dock's first state before the first paint (the name still docked in
+  // the wordmark, or a faint wordmark after a history move); from here inline styles carry
+  // it, and the classes go whatever happens. The entrance plays only from the top.
+  try {
+    palette();
+    resize();
+    // Only soon after the first paint: a page that was slow to get here shows the name
+    // rather than keep it hidden any longer.
+    const painted = performance.getEntriesByName?.('first-contentful-paint')[0]?.startTime;
+    const prompt = painted === undefined || performance.now() - painted < 600; // theme.js gives up at 700
+    if (dock.on && prompt && root.classList.contains('dock-arrive') && dockGoal() === 0 && width > 0 && height > 0) {
+      const start = root.classList.contains('dock-site') ? Math.max(performance.now() + 60, ARRIVE_AT) : performance.now() + ARRIVE_SOON;
+      Object.assign(dock, { value: 1, velocity: 0, shown: null, arrive: { start } });
+      applyDock();
+      wake();
+    }
+    // For 1.5s, or until the visitor's first input, a scroll is the browser restoring one.
+    dock.restoring = performance.now() + 1500;
+  } finally {
+    root.classList.remove('dock-arrive', 'dock-faint', 'dock-site');
   }
-  root.classList.remove('dock-arrive', 'dock-faint');
-  // The first view of the home page in this browser session has played (or skipped) its
-  // entrance; theme.js plays it again only on arrival from another page of the site.
-  try { sessionStorage.setItem('yaqihou-home-seen', '1'); } catch (_) { /* Entrance as on arrival. */ }
 })();

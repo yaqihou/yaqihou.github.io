@@ -348,23 +348,47 @@ the layout; a new layout (resize, crossing the 900px breakpoint, font load) re-m
 and continues from the current dock progress. Frames only write transforms and opacities,
 and nothing runs once settled. Other pages and reduced motion keep the wordmark as it is.
 
-On the first view of the home page in a browser session (`field.js` then marks
-`yaqihou-home-seen` in session storage), and on arriving at it from another page of the
-site (a click on a same-site link, marked by `navigation.js` in session storage and read
-once by `theme.js`), the dock plays backwards once as an entrance; later direct visits,
-reloads, history moves and links to a fragment have none. It runs on a clock rather than
-the scroll: the name starts docked, as the wordmark the previous page showed, and lifts out
-of it 260ms after the navigation began (after the page's 220ms cross-fade), over 0.85
-seconds with sine easing, unfolding into "Yaqi Hou."
-while the wordmark settles to its faint 25%. It plays only from the top of the page; if
-the visitor scrolls meanwhile, the scroll spring takes over at the current position and
-speed. To avoid a pop when `field.js` (deferred) takes over, `theme.js` sets the dock's
-first state on `<html>` before the first paint: `dock-faint` (faint wordmark) or
-`dock-arrive` (heading hidden, wordmark at full opacity). CSS applies them on the home page
-only, and returns both to normal after 3 seconds should `field.js` never take over. Between
-pages the wordmark has its own view-transition name, so it cross-fades on its own (220ms)
-rather than inside the page's fade-out and fade-in, which dipped it. Reduced motion has
-none of this.
+Every load or reload of the home page that starts at the top plays the dock backwards once
+as an entrance; history moves (back/forward, including back/forward-cache restores),
+links to a fragment and reduced motion have none. It runs on a clock rather than the
+scroll: the name starts docked, as the wordmark, and lifts out of it over 0.68 seconds with
+sine easing, unfolding into "Yaqi Hou." while the wordmark settles to its faint 25%. On
+arrival by a link from another page of the site (`navigation.js` marks the click in
+session storage; `theme.js` reads it once and adds `dock-site`), it starts 260ms after
+navigation began, after the page's 220ms cross-fade; on direct visits and reloads, which
+have no cross-fade, 120ms after `field.js` starts. If the visitor scrolls meanwhile, the
+scroll spring takes over at the current position and speed.
+
+Restored scroll positions snap. `theme.js` decides the first state before the first paint
+and cannot know where the browser will restore a reload to, so every load and reload
+starts as `dock-arrive` (heading hidden, wordmark at full opacity: the docked state, right
+for most of the page) and history moves start as `dock-faint` (faint wordmark). `field.js`
+then takes over from those classes: if the page is already scrolled when it starts, it
+shows that position's state at once; and for 1.5 seconds after it starts, until the
+visitor's first wheel, touch, key or pointer input, a scroll is taken for the browser's
+restoration (Chrome restores a reload's position shortly after load; Firefox and Safari
+at or before load) and snaps the dock to it, cancelling an entrance in progress. A
+back/forward-cache restore snaps too. The navigation type comes from navigation timing,
+with the legacy `performance.navigation` for older Safari and a plain load assumed
+without either.
+
+The hand-off is guarded: `field.js` removes the classes whatever happens during set-up,
+and a failure in building the dock leaves the name in place and the artwork drawing. If
+`field.js` is late (a slow or stalled request), `theme.js` removes the classes 700ms after
+the first contentful paint (and on `load` at the latest) and the late `field.js` skips the
+entrance; CSS returns both to normal after 3 seconds as a last fallback.
+
+Leaving the home page by a link while the name shows (dock below one half), the page
+changes at once; in browsers with cross-document view transitions, the old page's
+`pageswap` hands the transition's `site-wordmark` name from the wordmark to the heading
+(sized to its glyphs), so the browser carries the name into the next page's wordmark as
+that page fades in: 400ms on a soft ease-out, scaled by height, the name fading out over
+25–60% and "yh." in over 35–70%. `theme.js` on the next page sets `name-docking` from a
+session-storage mark for that one transition. Elsewhere the page simply changes. A
+back/forward-cache return undoes the hand-off and snaps to the scroll position. Between
+other pages the wordmark has its own view-transition name, so it cross-fades on its own
+(220ms) rather than inside the page's fade, and the header has its own too, so it holds
+still. Reduced motion has none of this.
 
 What home-page visitors see now: on wide screens with a mouse, the two-column hero with
 the ring in the right column (it keeps drifting and answers the pointer, and stays a ring
@@ -393,8 +417,10 @@ focus within their existing links; the current-role ripple remains the sole loop
 
 ### Navigation and small motion
 
-Supporting browsers use native same-origin document transitions with a 160ms exit
-and a 220ms entry cross-fade. Theme changes retain their separate 420/520ms fade and
+Supporting browsers use native same-origin document transitions: a 220ms cross-fade
+whose exit and entry share length and curve, so what both pages share (the header, the
+menu, the footer) stays solid instead of dipping midway; the header and the wordmark have
+their own view-transition names. Theme changes retain their separate 420/520ms fade and
 slight vertical movement. Reduced motion disables navigation transitions.
 
 Navigation underlines extend over 180ms; link arrows move 3px toward their destination

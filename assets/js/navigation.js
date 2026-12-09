@@ -46,7 +46,8 @@
   });
 
   // Mark a click on a link to another page of the site, so the next page knows it was
-  // reached from here (theme.js reads it; the home page's name lifts out of the wordmark).
+  // reached from here: theme.js reads it, and the home page's entrance (the name lifting
+  // out of the wordmark) then waits for the page cross-fade.
   document.addEventListener('click', (event) => {
     const link = event.target.closest?.('a[href]');
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

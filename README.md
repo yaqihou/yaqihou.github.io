@@ -106,9 +106,11 @@ into the header's "yh." wordmark, shrinking and turning lowercase, and lift back
 scrolling up; the wordmark is faint on the home page while the name shows. The dock runs at
 every width, phones included, over at least 150–180px of scrolling
 (`FEATURES.nameDock` in `assets/js/field.js`).
-On the first view of the home page in a browser session, and on arriving from another
-page of the site, the name lifts out of the wordmark once (0.85s) as an entrance; reloads
-and later direct visits start as usual.
+Every load or reload of the home page that starts at the top opens with the name lifting
+out of the wordmark (0.68s); history moves and links to a fragment don't, and a scroll
+position the browser restores shows its state at once. Following a link away while the
+name shows, the page changes immediately and, where cross-document view transitions are
+supported, the name flies into the next page's wordmark as part of the page transition.
 A scroll-driven hero sequence also exists but is switched off (`FEATURES.scrollHero`):
 scrolling through the hero drops the ring into a strip that opens into a full-width band,
 while the intro and links dissolve into paired threads that cross to the right column
@@ -124,7 +126,8 @@ brushes them. Resizing across the 900px breakpoint carries the shape across the 
 rings unfold into the band (or the band gathers back into rings) over about 1.4 seconds.
 The artwork has no caption or pause label.
 
-Same-origin page navigation uses a short native cross-fade in supporting browsers;
+Same-origin page navigation uses a short native cross-fade in supporting browsers
+(old and new pages fade on the same 220ms curve, so the shared header stays solid);
 ordinary navigation remains the fallback. Reduced motion disables the page fade.
 Links have small directional-arrow and underline feedback. Detail-page headings
 have a short, inset rule accent. On desktop, heading scale and sidebar title

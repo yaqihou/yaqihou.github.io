@@ -115,8 +115,14 @@ class LiveHandler(Handler):
         return super().send_head()
 
 
+class Server(ThreadingHTTPServer):
+    # The default listen queue of 5 drops connections when a hard reload asks for every file
+    # at once; browsers then retry after a second or more, so scripts arrive late.
+    request_queue_size = 64
+
+
 def serve(args, handler, note):
-    with ThreadingHTTPServer((args.host, args.port), handler) as server:
+    with Server((args.host, args.port), handler) as server:
         print(f"Preview: http://{args.host}:{server.server_port}/", flush=True)
         print(f"{note} Ctrl-C to stop.", flush=True)
         try:

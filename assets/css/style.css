@@ -100,10 +100,15 @@ p { margin-bottom: 1.3em; }
 }
 .menu-toggle { display: none; }
 /* The header buttons are hidden in the HTML until navigation.js (deferred) enables them.
-   With scripts on, keep their space from the first paint, so the menu never shifts. */
-html.js .theme-toggle[hidden] { display: flex !important; visibility: hidden; }
+   With scripts on, show them from the first paint, so neither the menu nor the buttons
+   move or blink when it does. */
+html.js .theme-toggle[hidden] { display: flex !important; }
 /* "Dark" and "Light" take the same width, so the dark theme's label swap moves nothing. */
 .theme-label { min-width: 2.5em; text-align: center; }
+/* The label follows the theme set in the head, so it is right from the first paint, before
+   navigation.js updates the text. */
+[data-theme='dark'] .theme-label { position: relative; visibility: hidden; }
+[data-theme='dark'] .theme-label::after { content: 'Light'; position: absolute; inset: 0; visibility: visible; }
 .home-hero { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 44px; max-width: var(--page-width); min-height: 660px; margin: auto; padding: 58px 0 68px; }
 .hero-copy h1 { margin-bottom: 22px; font-weight: 500; }
 .name-period { color: var(--accent); }
@@ -137,15 +142,29 @@ html.js .theme-toggle[hidden] { display: flex !important; visibility: hidden; }
 .name-dock .name-dock-accent { color: var(--accent); }
 .wordmark:focus-visible { opacity: 1 !important; }
 /* The dock's first state, set by theme.js before the first paint and handed to field.js:
-   a faint wordmark (as field.js's LOGO_FAINT), or, on arrival from another page, the name
-   still docked in the wordmark. */
+   on a load or reload, the name still docked in the wordmark; after a history move, a
+   faint wordmark (as field.js's LOGO_FAINT). */
 html.dock-faint .page-index .wordmark { opacity: .25; animation: dock-unclaimed 0s 3s forwards; }
 html.dock-arrive .page-index .hero-copy h1 { opacity: 0; animation: dock-unclaimed 0s 3s forwards; }
-/* Should field.js never take over (blocked, failed), both return to normal after 3s. */
+/* Should neither field.js nor theme.js's own fallback take over, both return to normal after 3s. */
 @keyframes dock-unclaimed { to { opacity: 1; } }
-/* Between pages the wordmark cross-fades on its own rather than inside the page's fade. */
+/* Between pages the header holds still and the wordmark cross-fades on its own, rather
+   than inside the page's fade. */
+html:not(.theme-switching) .site-header { view-transition-name: site-header; }
 html:not(.theme-switching) .wordmark { view-transition-name: site-wordmark; }
-::view-transition-group(site-wordmark) { animation-duration: 220ms; }
+::view-transition-group(site-header), ::view-transition-group(site-wordmark) { animation-duration: 220ms; }
+/* Leaving the home page while the name shows, the name is the old wordmark (field.js):
+   the browser carries its box into this page's wordmark, scaled by height, and the name
+   turns into the wordmark mid-flight. theme.js sets the class for that transition. */
+/* The groups stack in the old page's paint order, where the name sat under the sticky
+   header: lift it above. */
+::view-transition-group(site-wordmark) { z-index: 1; }
+html.name-docking::view-transition-group(site-wordmark) { animation-duration: 400ms; animation-timing-function: cubic-bezier(.2, .7, .25, 1); }
+html.name-docking::view-transition-old(site-wordmark), html.name-docking::view-transition-new(site-wordmark) { inline-size: auto; block-size: 100%; }
+html.name-docking::view-transition-old(site-wordmark) { animation: name-dock-out 400ms linear both; }
+html.name-docking::view-transition-new(site-wordmark) { animation: name-dock-in 400ms linear both; }
+@keyframes name-dock-out { 0%, 25% { opacity: 1; } 60%, 100% { opacity: 0; } }
+@keyframes name-dock-in { 0%, 35% { opacity: 0; } 70%, 100% { opacity: 1; } }
 .home-bridge { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; background: var(--surface); padding: 66px max(40px, calc((100vw - var(--page-width)) / 2)); }
 .home-bridge h2 { margin-bottom: 0; }
 .home-bridge p { max-width: 51ch; }
@@ -357,7 +376,8 @@ html:not(.theme-switching) .wordmark { view-transition-name: site-wordmark; }
 .error-page .button-link { margin-top: 22px; }
 .theme-changing, .theme-changing *, .theme-changing *::before, .theme-changing *::after { transition: background-color 380ms ease, color 380ms ease, border-color 380ms ease, fill 380ms ease; }
 @view-transition { navigation: auto; }
-::view-transition-old(root) { animation: page-out 160ms ease both; }
+/* Complementary fades (same length, same curve): what both pages share stays solid. */
+::view-transition-old(root) { animation: page-out 220ms ease both; }
 ::view-transition-new(root) { animation: page-in 220ms ease both; }
 html.theme-switching::view-transition-old(root) { animation: theme-out 420ms ease both; }
 html.theme-switching::view-transition-new(root) { animation: theme-in 520ms var(--ease) both; }
@@ -451,7 +471,7 @@ html.theme-switching::view-transition-new(root) { animation: theme-in 520ms var(
   .theme-label { display: none; }
   .theme-toggle { padding: 10px; width: 44px; }
   .menu-toggle { display: flex; font-size: 12px; padding: 8px 12px; }
-  html.js .menu-toggle[hidden] { display: flex !important; visibility: hidden; }
+  html.js .menu-toggle[hidden] { display: flex !important; }
   .site-nav { order: 3; width: 100%; flex-wrap: wrap; gap: 6px 20px; padding-top: 20px; }
   .js .site-nav { display: none; }
   .js .site-nav.is-open { display: flex; flex-direction: column; align-items: stretch; padding-top: 20px; }
