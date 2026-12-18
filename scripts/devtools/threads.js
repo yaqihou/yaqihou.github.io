@@ -14,9 +14,28 @@ window.devThreads = (post, bar) => {
   style.textContent = `
     ::highlight(review-thread) { background-color: var(--highlight); color: var(--highlight-ink); }
     ::highlight(review-thread-active) { background-color: var(--accent); color: var(--bg); }
-    .thread-badge { font: 600 11px/1 var(--font-body); color: var(--bg); background: var(--accent); border: 0;
-      padding: 2px 5px; margin-left: 3px; vertical-align: super; cursor: pointer; }
+    /* Badge: a pill on the text line (not a superscript, so it doesn't read as a footnote).
+       data-state: agent (waiting on the writer, tinted), human (waiting on you, filled + amber dot),
+       resolved (muted). The open thread's badge is pressed (aria-expanded). */
+    .thread-badge { --wait: #f5a524; display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box;
+      height: 20px; padding: 0 7px 0 6px; margin: 0 2px 0 4px; vertical-align: 0.12em;
+      font: 600 12px/1 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: 0; text-indent: 0;
+      color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+      border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+      cursor: pointer; user-select: none;
+      transition: color .15s, background-color .15s, box-shadow .15s, transform .15s var(--ease); }
+    .thread-badge[hidden] { display: none; }
+    .thread-badge-icon { flex: none; display: block; }
+    .thread-badge[data-state="human"] { color: var(--bg); background: var(--accent); box-shadow: none; }
+    .thread-badge[data-state="human"]::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--wait); }
+    .thread-badge[data-state="resolved"] { color: var(--muted); background: color-mix(in srgb, var(--muted) 10%, var(--bg));
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 30%, transparent); }
+    .thread-badge:hover { color: var(--bg); background: var(--accent); transform: translateY(-1px);
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent); }
+    .thread-badge[aria-expanded="true"] { color: var(--bg); background: var(--accent); transform: none;
+      box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 35%, transparent); }
     .thread-badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .thread-badge { transition: none; } .thread-badge:hover { transform: none; } }
     .thread-panel { position: fixed; top: 16px; right: 16px; bottom: 72px; z-index: 60; width: min(400px, calc(100vw - 32px));
       display: flex; flex-direction: column; background: var(--bg); color: var(--ink); border: 1px solid var(--line);
       font: 400 14px/1.5 var(--font-body); }
@@ -71,12 +90,22 @@ window.devThreads = (post, bar) => {
     ranges[id] = range;
   });
   const paint = (active) => {
+    document.querySelectorAll('.thread-badge').forEach((badge) => badge.setAttribute('aria-expanded', String(badge.dataset.thread === active)));
     if (!window.CSS || !CSS.highlights || hosted) return;
     CSS.highlights.set('review-thread', new Highlight(...Object.entries(ranges).filter(([id]) => id !== active).map(([, r]) => r)));
     if (ranges[active]) CSS.highlights.set('review-thread-active', new Highlight(ranges[active]));
     else CSS.highlights.delete('review-thread-active');
   };
   document.querySelectorAll('.thread-badge').forEach((badge) => { badge.onclick = () => open(badge.dataset.thread); });
+
+  // Each badge shows its thread's state: waiting on the writer, waiting on you, or resolved.
+  const states = { agent: 'waiting on the writer', human: 'waiting on you', resolved: 'resolved' };
+  const badges = () => document.querySelectorAll('.thread-badge').forEach((badge) => {
+    const t = threads.find((x) => x.id === badge.dataset.thread);
+    const state = !t ? 'agent' : t.status !== 'open' ? 'resolved' : t.waiting === 'human' ? 'human' : 'agent';
+    badge.dataset.state = state;
+    badge.setAttribute('aria-label', `Review thread ${badge.dataset.thread.slice(1)}${t ? `, ${states[state]}` : ''}`);
+  });
 
   const when = (iso) => iso.slice(0, 16).replace('T', ' ');
   // Unsent text holds the live reload (review-threads/1 rev 3): a change waits until it is sent.
@@ -101,7 +130,7 @@ window.devThreads = (post, bar) => {
       busy(false);
       // A change to the source rebuilds the page, which reloads by itself: come back to the thread.
       if (result.rebuild) sessionStorage.setItem('devOpenThread', result.thread.id);
-      else threads = threads.map((t) => (t.id === result.thread.id ? result.thread : t));
+      else { threads = threads.map((t) => (t.id === result.thread.id ? result.thread : t)); badges(); }
       return result;
     } catch (error) {
       note.textContent = error.message;
@@ -221,6 +250,7 @@ window.devThreads = (post, bar) => {
     const data = await fetch(endpoint, { cache: 'no-store' }).then((r) => r.json());
     if (data.format !== 'review-threads/1') throw new Error('threads format not supported');
     threads = data.threads || [];
+    badges();
     const open_ = threads.filter((t) => t.status === 'open');
     const mine = open_.filter((t) => t.waiting === 'human').length;
     count.textContent = open_.length ? `${open_.length} open thread${open_.length > 1 ? 's' : ''}${mine ? ` · ${mine} for you` : ''}` : 'Threads';

@@ -46,6 +46,13 @@ class ThreadError(Exception):
 
 # --- Rendering ------------------------------------------------------------------------------
 
+# The badge's speech-bubble icon (styled in devtools/threads.js); the state (waiting on whom,
+# open) is set there from the thread data.
+BADGE_ICON = ('<svg class="thread-badge-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"'
+              ' focusable="false"><path d="M3 3.5h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7l-3 2.5v-2.5H3a1 1 0 0 1-1-1v-6'
+              'a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>')
+
+
 def render(body, dev):
     """Dev: markers become empty milestones and a numbered badge after the end (the badge is the
     site's own UI, so it carries data-review-ui). Production, or a page showing several posts:
@@ -56,7 +63,8 @@ def render(body, dev):
     body = OPEN_MARK.sub(lambda m: f'<span data-review-thread-start="{m.group(1)}"></span>', body)
     body = CLOSE_MARK.sub(lambda m: f'<span data-review-thread-end="{m.group(1)}"></span>'
                                     f'<button type="button" class="thread-badge" data-review-ui data-thread="{m.group(1)}"'
-                                    f' aria-label="Review thread {m.group(1)[1:]}">{m.group(1)[1:]}</button>', body)
+                                    f' aria-label="Review thread {m.group(1)[1:]}">{BADGE_ICON}'
+                                    f'<span class="thread-badge-n">{m.group(1)[1:]}</span></button>', body)
     style = "background:var(--highlight);color:var(--highlight-ink)"
     return LEGACY.sub(lambda m: f'<mark class="review-mark" style="{style}">{m.group(2)}</mark>'
                       f'<span class="review-note" style="{style};font-size:12px;margin-left:4px">'
