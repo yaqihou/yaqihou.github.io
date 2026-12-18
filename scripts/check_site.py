@@ -69,9 +69,15 @@ def main():
         source = resolve(name).read_text()
         if re.search(r'\{%|\{\{|\A---\s*\n', source):
             errors.append(f"Unrendered template/front matter: {name}")
+        # Review threads (review-threads/1) exist only in the dev view: nothing of them may be
+        # published. In the dev view, their endpoint is served by the preview, not a file.
+        if not DEV:
+            for trace in ("THREAD t", "data-review-thread-", 'rel="review-threads"'):
+                if trace in source:
+                    errors.append(f"{name}: review-thread trace {trace!r} in a public page")
         for link in page.links:
             url = urlsplit(urljoin("/" + name, link))
-            if url.scheme or url.netloc:
+            if url.scheme or url.netloc or (DEV and url.path.startswith("/__dev/")):
                 continue
             target = resolve(url.path)
             if not target.is_file():
@@ -98,7 +104,7 @@ def main():
             errors.append(f"Obsolete build source remains: {name}")
     if errors:
         raise SystemExit("\n".join(errors))
-    print(f"PASS{' (dev view)' if DEV else ''}: {len(names) - len(ALIASES)} pages, {len(ALIASES)} aliases, local links/anchors, CSS assets, feed, no build sources.")
+    print(f"PASS{' (dev view)' if DEV else ''}: {len(names) - len(ALIASES)} pages, {len(ALIASES)} aliases, local links/anchors, CSS assets, feed, no build sources" + ("" if DEV else ", no review threads") + ".")
 
 
 if __name__ == "__main__":

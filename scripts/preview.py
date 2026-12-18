@@ -8,7 +8,9 @@
              and its metadata: date, title, standfirst, ...) and a small
              dev bar on every page. On a post, the bar shows its review threads:
              highlighted passages with numbered badges that open the thread, a reply box,
-             Resolve, and a Comment button for a selected passage (scripts/review_threads.py).
+             Resolve, and a Comment button for a selected passage. Threads follow Redline's
+             review-threads/1: each dev post links its endpoint (/__dev/api/review-threads?doc=),
+             which Redline reads and writes too (scripts/review_threads.py).
 
 Live reload: one watcher thread checks the files twice a second (a stat of each, well under
 a millisecond) and pushes a change to open pages over one Server-Sent Events stream, shared
@@ -126,9 +128,19 @@ class Handler(SimpleHTTPRequestHandler):
 # Injected into every page in --live mode only; the files on disk never change. All tabs share
 # one event stream through a SharedWorker (a browser allows only six connections per host);
 # without SharedWorker support (Android Chrome) each page opens its own.
+#
+# A page with unsent text holds the reload (review-threads/1, rev 3): while <html> carries
+# data-review-busy (set by Redline or the site's thread panel), a change only marks the page
+# stale, and it reloads once the attribute goes away. window.devHoldReload is the dashboard's own
+# hold: it skips reloads altogether (that page refreshes its data itself).
 RELOAD_SCRIPT = b"""<script>(() => {
-  let seen = null;
-  const on = stamp => { if (seen !== null && stamp !== seen && !window.devHoldReload) location.reload(); seen = stamp; };
+  let seen = null, stale = false;
+  const root = document.documentElement;
+  const busy = () => root.hasAttribute('data-review-busy');
+  const reload = () => { if (busy()) stale = true; else location.reload(); };
+  new MutationObserver(() => { if (stale && !busy()) location.reload(); })
+    .observe(root, { attributes: true, attributeFilter: ['data-review-busy'] });
+  const on = stamp => { if (seen !== null && stamp !== seen && !window.devHoldReload) reload(); seen = stamp; };
   const own = () => { new EventSource('/__live').onmessage = e => on(e.data); };
   if (!window.SharedWorker) return own();
   try {
@@ -225,37 +237,67 @@ def run_writing(*args):
     return (400, {"error": output}) if result.returncode else (200, {"ok": True, "message": output})
 
 
-def run_thread(slug, request):
-    """A review-thread action from a post page, always written as Vimacs: add (a quote and a
-    message), reply, resolve or reopen. All go through `writing.py review`."""
-    action, tid, text = request.get("action"), request.get("id"), request.get("text") or ""
-    if action not in ("add", "reply", "resolve", "reopen") or not isinstance(text, str):
-        return 400, {"error": "unknown thread action"}
-    args = ["review", action, slug]
-    if action == "add":
-        quote = request.get("quote")
-        if not isinstance(quote, str) or not quote.strip() or not text.strip():
-            return 400, {"error": "a comment needs a passage and a message"}
-        args.append(f"--quote={quote}")   # one argument, so a leading "-" can't read as an option
+THREADS_API = "/__dev/api/review-threads"
+
+
+def thread_endpoint_get(doc):
+    """GET of the review-threads/1 endpoint: (status, body bytes)."""
+    result = subprocess.run([sys.executable, str(WRITING), "review", "endpoint", doc, "--json"],
+                            cwd=ROOT, capture_output=True, text=True)
+    if result.returncode:
+        return thread_error(result)
+    return 200, result.stdout.strip().encode()
+
+
+def thread_error(result):
+    try:
+        error = json.loads(result.stderr.strip().splitlines()[-1])
+        return error.get("status", 400), json.dumps({"error": error["error"]}).encode()
+    except (ValueError, IndexError, KeyError):
+        return 500, json.dumps({"error": (result.stdout + result.stderr).strip() or "failed"}).encode()
+
+
+def thread_endpoint_post(doc, request):
+    """POST of the review-threads/1 endpoint: one operation, written as the person (--human),
+    through the same CLI the writers use. Returns (status, body bytes)."""
+    op = request.get("op")
+    if op not in ("add", "reply", "resolve", "reopen"):
+        return 400, b'{"error": "unknown op: add, reply, resolve or reopen"}'
+    strings = {key: request.get(key) for key in ("id", "quote", "prefix", "suffix", "text")}
+    if any(value is not None and not isinstance(value, str) for value in strings.values()):
+        return 400, b'{"error": "fields must be strings"}'
+    tags = request.get("tags") or []
+    if not isinstance(tags, list) or not all(isinstance(tag, str) and re.fullmatch(r"[\w-]{1,32}", tag) for tag in tags):
+        return 400, b'{"error": "tags must be a list of short words"}'
+    args = ["review", op, doc]
+    if op == "add":
+        args += [f"--{key}={strings[key]}" for key in ("quote", "prefix", "suffix") if strings[key]]
+        args += [f"--tag={tag}" for tag in tags]
     else:
-        if not isinstance(tid, str) or not re.fullmatch(r"t\d+", tid):
-            return 400, {"error": "no such thread"}
-        args.append(tid)
-        if action == "reply" and not text.strip():
-            return 400, {"error": "write a reply first"}
-    if text.strip():
-        args.append(f"--text={text}")
-    return run_writing(*args, "--as", "Vimacs")
+        if not strings["id"] or not re.fullmatch(r"t\d+", strings["id"]):
+            return 400, b'{"error": "no such thread"}'
+        args.append(strings["id"])
+    if strings["text"]:
+        args.append(f"--text={strings['text']}")   # one argument, so a leading "-" can't read as an option
+    before = dev_inputs_stamp()
+    result = subprocess.run([sys.executable, str(WRITING), *args, "--human", "--json"],
+                            cwd=ROOT, capture_output=True, text=True)
+    if result.returncode:
+        print(f"threads: {doc} {op} refused: {result.stderr.strip()}", flush=True)
+        return thread_error(result)
+    thread = json.loads(result.stdout)
+    print(f"threads: {doc} {op} {thread['id']}", flush=True)
+    body = {"ok": True, "thread": thread, "rebuild": dev_inputs_stamp() != before}
+    return 200, json.dumps(body, ensure_ascii=False).encode()
 
 
 def run_action(path, request):
-    """The panel's actions, all through the writing.py CLI: publish (with a date) or back to
-    draft, set metadata fields (both edit posts.json), and review-thread actions."""
+    """The panel's two actions, both only edits of posts.json through the writing.py CLI:
+    publish (with a date) or back to draft, and set metadata fields."""
     slug = request.get("slug")
     if not isinstance(slug, str) or not re.fullmatch(r"[a-z0-9-]+", slug):
         return 400, {"error": "no such post"}
-    if path == "/__dev/api/thread":
-        return run_thread(slug, request)
+
     if path == "/__dev/api/publish":
         if request.get("undo"):
             return run_writing("publish", slug, "--undo")
@@ -283,7 +325,7 @@ class LiveHandler(Handler):
     def log_message(self, format, *args):
         # The event stream and the panel's own files would only add noise.
         if not self.path.startswith(("/__live", "/__dev/live-worker.js", "/__dev/bar.js", "/__dev/threads.js",
-                                          "/__dev/api/posts", "/__dev/api/threads")):
+                                          "/__dev/api/posts", THREADS_API)):
             super().log_message(format, *args)
 
     def end_headers(self):
@@ -295,6 +337,9 @@ class LiveHandler(Handler):
 
     def send_bytes(self, body, content_type, status=200):
         self.send_response(status)
+        if getattr(self, "etag", None):
+            self.send_header("ETag", self.etag)
+            self.etag = None
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -330,17 +375,26 @@ class LiveHandler(Handler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if not self.dev or path not in ("/__dev/api/publish", "/__dev/api/edit", "/__dev/api/thread"):
+        if not self.dev or path not in ("/__dev/api/publish", "/__dev/api/edit", THREADS_API):
             return self.send_error(404)
-        # Only the panel's own pages may call this: not another site open in the same browser.
+        # Only the panel's own pages may call this (Redline's content script counts, since it runs in
+        # the page): not another site open in the same browser. No CORS headers, ever.
         if self.headers.get("Origin") != f"http://{self.headers.get('Host')}" \
-                or self.headers.get("Content-Type") != "application/json":
+                or self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
             return self.send_error(403)
         try:
             length = int(self.headers.get("Content-Length", 0))
             request = json.loads(self.rfile.read(length) or b"{}")
+            if not isinstance(request, dict):
+                raise ValueError
         except ValueError:
             return self.copy_json(400, {"error": "not JSON"})
+        if path == THREADS_API:
+            doc = parse_qs(urlsplit(self.path).query).get("doc", [""])[0]
+            if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", doc):
+                return self.copy_json(404, {"error": "no such post"})
+            status, body = thread_endpoint_post(doc, request)
+            return self.wfile.write(self.send_bytes(body, "application/json", status).getvalue())
         self.copy_json(*run_action(path, request))
 
     def copy_json(self, status, data):
@@ -356,15 +410,21 @@ class LiveHandler(Handler):
                                             "acts": manifest["series"]["acts"], "series": manifest["series"]["title"]})
             except (subprocess.CalledProcessError, ValueError) as error:
                 return self.send_json(500, {"error": str(error)})
-        if path == "/__dev/api/threads":
-            slug = parse_qs(urlsplit(self.path).query).get("slug", [""])[0]
-            if not re.fullmatch(r"[a-z0-9-]+", slug):
-                return self.send_json(400, {"error": "no such post"})
-            result = subprocess.run([sys.executable, str(WRITING), "review", "list", slug, "--all", "--json"],
-                                    cwd=ROOT, capture_output=True, text=True)
-            if result.returncode:
-                return self.send_json(400, {"error": (result.stdout + result.stderr).strip()})
-            return self.send_json(200, {"threads": json.loads(result.stdout)})
+        if path == THREADS_API:
+            doc = parse_qs(urlsplit(self.path).query).get("doc", [""])[0]
+            if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", doc):
+                return self.send_json(404, {"error": "no such post"})
+            status, body = thread_endpoint_get(doc)
+            if status != 200:
+                return self.send_bytes(body, "application/json", status)
+            etag = '"' + hashlib.blake2b(body, digest_size=8).hexdigest() + '"'
+            if self.headers.get("If-None-Match") == etag:
+                self.send_response(304)
+                self.send_header("ETag", etag)
+                self.end_headers()
+                return None
+            self.etag = etag
+            return self.send_bytes(body, "application/json")
         name = {"/__dev/": "panel.html", "/__dev/bar.js": "bar.js", "/__dev/live-worker.js": "live-worker.js",
                 "/__dev/threads.js": "threads.js"}.get(path)
         if name is None:

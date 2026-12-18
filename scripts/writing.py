@@ -27,7 +27,7 @@ over the working copy with `scripts/preview.py --dev`, which also rebuilds it on
     uv run --no-project python scripts/writing.py list [--json]    status, date, size of each post
     uv run --no-project python scripts/writing.py publish SLUG [--date YYYY-MM-DD] [--undo]
     uv run --no-project python scripts/writing.py set SLUG FIELD=VALUE ...   edit a post's metadata
-    uv run --no-project python scripts/writing.py review list|add|reply|resolve|reopen|migrate|check ...
+    uv run --no-project python scripts/writing.py review list|show|add|reply|resolve|reopen|check|migrate ...
                                                                     review threads (scripts/review_threads.py)
 
 `set` edits posts.json only (title, standfirst, date, topic; for series parts also act, covers,
@@ -222,8 +222,15 @@ def threads(p):
     return review_threads.Store(SOURCES, p["slug"], thread_files(p))
 
 
-def body_of(p):
-    return review_threads.render(p["body"].read_text(), DEV)
+def thread_link(p):
+    """Dev view only: where Redline (or the site's panel) reads and writes this post's threads."""
+    return f'  <link rel="review-threads" href="/__dev/api/review-threads?doc={p["slug"]}">' if DEV else ""
+
+
+def body_of(p, anchors=True):
+    """A post's body. In the dev view, review-thread markers become milestones; a page that shows
+    several posts (the read-all page) drops them, as the standard asks (one doc per page)."""
+    return review_threads.render(p["body"].read_text(), DEV and anchors)
 
 
 def minutes(p):
@@ -282,7 +289,7 @@ def post_page(i, p):
         pager += f'<a class="pager-next" href="{HUB}"><span>The end</span>Back to the series</a>'
     pager += "</nav>"
     flag = draft_flag(p)
-    page = head(f"{p['title']} | Yaqi Hou", p["standfirst"], "post-page")
+    page = head(f"{p['title']} | Yaqi Hou", p["standfirst"], "post-page", thread_link(p))
     page += f'''
 <main id="main-content" class="detail-page">
   <header class="page-heading post-heading">
@@ -414,7 +421,7 @@ def all_page():
             toc += f'<li><span class="toc-act">Act {ROMAN[p["act"]]}</span><ol>'
             parts += f'<p class="all-act" id="act-{p["act"]}">Act {ROMAN[p["act"]]} · {ACTS[p["act"]]}</p>'
         toc += f'<li><a href="#part-{n}">{n}. {html.escape(p["title"])}</a></li>'
-        body = prefixed(links(cites(body_of(p)), ALL_PUBLISHED), f"p{n}").replace('<h2 id="p' + str(n) + '-references-title">References</h2>', f'<h2 id="p{n}-references-title">References for part {n}</h2>')
+        body = prefixed(links(cites(body_of(p, anchors=False)), ALL_PUBLISHED), f"p{n}").replace('<h2 id="p' + str(n) + '-references-title">References</h2>', f'<h2 id="p{n}-references-title">References for part {n}</h2>')
         parts += f'''<article class="all-part" id="part-{n}" aria-labelledby="part-{n}-title">
 <header class="all-part-head"><p class="post-kicker">Part {n} of {len(POSTS)} · <a href="{url(p)}">Open as its own page</a></p><h2 id="part-{n}-title">{html.escape(p["title"])}</h2><p class="post-standfirst">{p["standfirst"]}</p>
 <dl class="orient-lines"><div><dt>This part covers</dt><dd>{p["covers"]}</dd></div><div><dt>You'll come away with</dt><dd>{p["takeaway"]}</dd></div></dl></header>
@@ -519,7 +526,7 @@ def standalone_page(p):
         toc += '<li><a href="#references">References</a></li>'
     words = text_words(body)
     flag = draft_flag(p)
-    page = head(f"{p['title']} | Yaqi Hou", re.sub("<[^>]+>", "", p["standfirst"]), "post-page")
+    page = head(f"{p['title']} | Yaqi Hou", re.sub("<[^>]+>", "", p["standfirst"]), "post-page", thread_link(p))
     page += f'''
 <main id="main-content" class="detail-page">
   <header class="page-heading post-heading">
@@ -689,60 +696,100 @@ def set_fields(slug, pairs):
 
 
 def review(args):
-    """The `review` command: list, add, reply, resolve, reopen, migrate, check."""
+    """The `review` command (review-threads/1, section 5): list, show, add, reply, resolve,
+    reopen, check, plus migrate (old notes and files) and endpoint (what the dev server serves)."""
     by_slug = {p["slug"]: p for p in POSTS + STANDALONE}
     if args.action in ("list", "check", "migrate") and not args.slug:
         chosen = list(by_slug.values())
     elif args.slug not in by_slug:
-        sys.exit(f"no post with slug {args.slug!r}")
+        fail(args, f"no post with slug {args.slug!r}", 404)
     else:
         chosen = [by_slug[args.slug]]
+    author, kind = (review_threads.OWNER, "human") if args.human else (args.author, "agent")
     try:
-        if args.action == "list":
-            out = []
-            for p in chosen:
-                for t in threads(p).data["threads"]:
-                    if args.all or t["status"] == "open":
-                        out.append(dict(slug=p["slug"], title=p["title"], **t))
-            if args.json:
-                print(json.dumps(out, indent=1, ensure_ascii=False))
-                return
-            for t in out:
-                last = t["messages"][-1]
-                print(f"{t['slug']} {t['id']} [{t['status']}] \u201c{t['quote'][:70]}\u201d")
-                for m in t["messages"]:
-                    print(f"    {m['author']} ({m['at']}): {m['text']}")
-                print(f"    -> waiting on {'the writer' if last['author'] == 'Vimacs' else 'Vimacs'}" if t["status"] == "open" else "")
-            print(f"{len(out)} thread(s)" + ("" if args.all else " open"))
-        elif args.action == "add":
-            if not (args.quote and args.text):
-                sys.exit("add needs --quote and --text")
-            print(f"{args.slug}: opened {threads(chosen[0]).add(args.quote, args.text, args.author)}")
-        elif args.action in ("reply", "resolve", "reopen"):
-            if not args.id:
-                sys.exit(f"{args.action} needs a thread id (t1, t2, ...)")
-            store = threads(chosen[0])
-            if args.action == "reply":
-                if not args.text:
-                    sys.exit("reply needs --text")
-                store.reply(args.id, args.text, args.author)
-            elif args.action == "resolve":
-                store.resolve(args.id, args.author, args.text)
+        with review_threads.Store.lock(SOURCES):
+            if args.action == "list":
+                out = []
+                for p in chosen:
+                    for t in threads(p).views():
+                        if (args.all or t["status"] == "open") and (not args.waiting or t.get("waiting") == args.waiting):
+                            out.append(dict(t, doc=p["slug"], title=p["title"]))
+                if args.json:
+                    print(json.dumps(out, indent=1, ensure_ascii=False))
+                    return
+                for t in out:
+                    print_thread(t)
+                print(f"{len(out)} thread(s)" + ("" if args.all else " open")
+                      + (f", waiting on the {'writer' if args.waiting == 'agent' else 'person'}" if args.waiting else ""))
+            elif args.action == "endpoint":
+                p, store = chosen[0], threads(chosen[0])
+                print(json.dumps(dict(format=review_threads.FORMAT, doc=p["slug"], title=p["title"], writable=True,
+                                      owner=review_threads.OWNER,
+                                      agent=dict(list=f"uv run --no-project python scripts/writing.py review list {p['slug']}",
+                                                 help="uv run --no-project python scripts/writing.py review --help"),
+                                      threads=store.views()), ensure_ascii=False))
+            elif args.action == "check":
+                bad = [f"{p['slug']}: {msg}" for p in chosen for msg in threads(p).check()]
+                if args.json:
+                    print(json.dumps(bad, ensure_ascii=False))
+                else:
+                    print("\n".join(bad) or "threads ok")
+                if bad:
+                    sys.exit(1)
+            elif args.action == "migrate":
+                for p in chosen:
+                    store = threads(p)
+                    stale = store.stale and store.path.is_file()
+                    made = store.migrate(args.author)
+                    if made:
+                        print(f"{p['slug']}: {len(made)} inline note(s) -> threads {', '.join(made)}")
+                    elif stale:
+                        print(f"{p['slug']}: thread file converted to {review_threads.FORMAT}")
             else:
-                store.reopen(args.id, args.author)
-            print(f"{args.slug} {args.id}: {args.action} done")
-        elif args.action == "migrate":
-            for p in chosen:
-                made = threads(p).migrate(args.author)
-                if made:
-                    print(f"{p['slug']}: {len(made)} inline note(s) -> threads {', '.join(made)}")
-        elif args.action == "check":
-            bad = [f"{p['slug']}: {msg}" for p in chosen for msg in threads(p).check()]
-            print("\n".join(bad) or "threads ok")
-            if bad:
-                sys.exit(1)
+                store = threads(chosen[0])
+                if args.action == "add":
+                    if not args.quote:
+                        fail(args, "add needs --quote (the passage as shown on the page)")
+                    t = store.add(args.quote, args.text, author, kind, args.prefix, args.suffix, args.tag)
+                else:
+                    if not args.id:
+                        fail(args, f"{args.action} needs a thread id (t1, t2, ...)")
+                    if args.action == "show":
+                        t = store.get(args.id)
+                    elif args.action == "reply":
+                        t = store.reply(args.id, args.text, author, kind)
+                    elif args.action == "resolve":
+                        t = store.resolve(args.id, author, kind, args.text)
+                    else:
+                        t = store.reopen(args.id, author, kind, args.text)
+                view = dict(store.view(t), doc=args.slug)
+                if args.json:
+                    print(json.dumps(view, ensure_ascii=False))
+                elif args.action == "show":
+                    print_thread(view)
+                else:
+                    print(f"{args.slug} {t['id']}: {args.action} done" + ("" if view["anchored"] or t["status"] != "open"
+                                                                           else " (orphaned: the passage is no longer in the source)"))
     except review_threads.ThreadError as error:
-        sys.exit(f"{args.slug}: {error}")
+        fail(args, str(error), error.status)
+
+
+def print_thread(t):
+    print(f"{t['doc']} {t['id']} [{t['status']}{'' if t.get('anchored', True) or t['status'] != 'open' else ', orphaned'}]"
+          f" \u201c{t.get('quote', '(the whole post)')[:70]}\u201d" + (f"  #{' #'.join(t['tags'])}" if t.get("tags") else ""))
+    for m in t["messages"]:
+        what = f" [{m['action']}]" if m.get("action") else ""
+        print(f"    {m['author']} ({m['kind']}, {m['at'][:16].replace('T', ' ')}){what}: {m['text']}")
+    if t["status"] == "open":
+        print(f"    -> waiting on {'the writer' if t['waiting'] == 'agent' else 'Vimacs'}")
+
+
+def fail(args, message, status=400):
+    """A refused operation: exit 1, the message on stderr (JSON with --json, for the endpoint)."""
+    if getattr(args, "json", False):
+        print(json.dumps({"error": message, "status": status}), file=sys.stderr)
+        sys.exit(1)
+    sys.exit(message)
 
 
 def main():
@@ -761,15 +808,20 @@ def main():
     st = sub.add_parser("set", help="edit a post's metadata: FIELD=VALUE ... (title, standfirst, date, ...)")
     st.add_argument("slug")
     st.add_argument("pairs", nargs="+", metavar="FIELD=VALUE")
-    rv = sub.add_parser("review", help="review threads on a post: list, add, reply, resolve, reopen, migrate, check")
-    rv.add_argument("action", choices=("list", "add", "reply", "resolve", "reopen", "migrate", "check"))
-    rv.add_argument("slug", nargs="?")
-    rv.add_argument("id", nargs="?", help="thread id, e.g. t3 (reply, resolve, reopen)")
-    rv.add_argument("--quote", help="add: the passage, as shown on the page (must occur once)")
-    rv.add_argument("--text", help="add/reply: the message; resolve: an optional closing note")
-    rv.add_argument("--as", dest="author", default="writer", help="who is writing (default: writer)")
+    rv = sub.add_parser("review", help="review threads (review-threads/1): list, show, add, reply, resolve, reopen, check, migrate")
+    rv.add_argument("action", choices=("list", "show", "add", "reply", "resolve", "reopen", "check", "migrate", "endpoint"))
+    rv.add_argument("slug", nargs="?", help="the post (doc id)")
+    rv.add_argument("id", nargs="?", help="thread id, e.g. t3 (show, reply, resolve, reopen)")
+    rv.add_argument("--quote", help="add: the passage, as shown on the page")
+    rv.add_argument("--prefix", help="add: reading text just before the passage, to tell repeats apart")
+    rv.add_argument("--suffix", help="add: reading text just after the passage")
+    rv.add_argument("--tag", action="append", help="add: a label (question, must, nice); repeatable")
+    rv.add_argument("--text", help="add/reply: the message; resolve/reopen: an optional note")
+    rv.add_argument("--as", dest="author", default="writer", help="write as this agent (default: writer)")
+    rv.add_argument("--human", action="store_true", help=f"write as the person ({review_threads.OWNER}); the dev view's endpoint uses this")
     rv.add_argument("--all", action="store_true", help="list: include resolved threads")
-    rv.add_argument("--json", action="store_true", help="list: machine-readable output")
+    rv.add_argument("--waiting", choices=("human", "agent"), help="list: only threads waiting on the person or on the writer")
+    rv.add_argument("--json", action="store_true", help="machine-readable output; errors as JSON on stderr")
     args = ap.parse_args()
     if args.cmd == "review":
         review(args)

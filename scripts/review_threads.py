@@ -1,49 +1,61 @@
-"""Review threads on a post: comments anchored to a passage, answered in a thread.
+"""Review threads on a post, following Redline's standard "review-threads/1"
+(review-in-browser/docs/review-threads.md): comments anchored to a passage, answered in a thread.
 
-A writer (an agent revising a post) or Vimacs (from the dev view) opens a thread on a
+A writer (an agent revising a post, through `writing.py review`) or Vimacs (in the dev view,
+through the endpoint in preview.py, by the site's own panel or by Redline) opens a thread on a
 passage; replies go in the thread, not into the post. Two places hold a thread:
 
     the post source    <!--THREAD t3-->the passage<!--/THREAD t3-->   (the anchor only)
-    threads/<slug>.json under the writing sources                     (quote, status, messages)
+    threads/<slug>.json beside the writing sources                    (quote, status, messages)
 
-The dev build highlights an anchored passage and adds a numbered badge that opens the
-thread; the production build drops the anchors and keeps the text, so nothing reaches a
-public page. Resolving a thread removes its anchor and keeps the conversation in the JSON.
+The dev build turns the markers into empty milestones (data-review-thread-start / -end) plus a
+numbered badge marked data-review-ui; the production build drops the markers and keeps the text,
+so nothing reaches a public page. Resolving removes the markers and keeps the conversation;
+reopening finds the quote again.
 
-The older inline notes, <!--REVIEW: note-->text<!--/REVIEW-->, can be turned into threads
-with `writing.py review migrate`.
+The older inline notes, <!--REVIEW: note-->text<!--/REVIEW-->, and thread files written before
+the standard are converted by `writing.py review migrate`.
 """
-import html, json, re
+import fcntl, html, json, re
+from contextlib import contextmanager
 from datetime import datetime
 
-ANCHOR = re.compile(r"<!--THREAD (t\d+)-->(.*?)<!--/THREAD \1-->", re.S)
+FORMAT = "review-threads/1"
+OWNER = "Vimacs"                 # the person: messages written through the endpoint are theirs
 OPEN_MARK = re.compile(r"<!--THREAD (t\d+)-->")
 CLOSE_MARK = re.compile(r"<!--/THREAD (t\d+)-->")
+ANY_MARK = re.compile(r"<!--(/?)THREAD (t\d+)-->")
 LEGACY = re.compile(r"<!--\s*REVIEW:\s*(.*?)-->(.*?)<!--\s*/REVIEW\s*-->", re.S)
 # Pieces of HTML source that are not reading text: comments, whole SVG/script/style blocks, tags.
 NOT_TEXT = re.compile(r"<!--.*?-->|<(svg|script|style)\b.*?</\1>|<[^>]+>", re.S)
 ENTITY = re.compile(r"&(#\d+|#x[0-9a-fA-F]+|\w+);")
+CONTEXT = 32                     # characters of prefix / suffix kept with a quote
 
 
 def now():
-    return datetime.now().isoformat(timespec="minutes")
+    return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 class ThreadError(Exception):
-    pass
+    """A refused operation. `status` is the HTTP code the endpoint answers with."""
+
+    def __init__(self, message, status=400):
+        super().__init__(message)
+        self.status = status
 
 
 # --- Rendering ------------------------------------------------------------------------------
 
 def render(body, dev):
-    """Dev: anchors become an invisible start mark and a numbered badge at the end (the dev
-    bar highlights the range between them). Production: anchors vanish, the text stays.
-    Old inline REVIEW notes render as before in dev and vanish in production."""
+    """Dev: markers become empty milestones and a numbered badge after the end (the badge is the
+    site's own UI, so it carries data-review-ui). Production, or a page showing several posts:
+    markers vanish, the text stays. Old inline REVIEW notes render as before in dev."""
     if not dev:
-        body = OPEN_MARK.sub("", CLOSE_MARK.sub("", body))
+        body = ANY_MARK.sub("", body)
         return LEGACY.sub(lambda m: m.group(2), body)
-    body = OPEN_MARK.sub(lambda m: f'<span class="thread-start" data-thread="{m.group(1)}"></span>', body)
-    body = CLOSE_MARK.sub(lambda m: f'<button type="button" class="thread-badge" data-thread="{m.group(1)}"'
+    body = OPEN_MARK.sub(lambda m: f'<span data-review-thread-start="{m.group(1)}"></span>', body)
+    body = CLOSE_MARK.sub(lambda m: f'<span data-review-thread-end="{m.group(1)}"></span>'
+                                    f'<button type="button" class="thread-badge" data-review-ui data-thread="{m.group(1)}"'
                                     f' aria-label="Review thread {m.group(1)[1:]}">{m.group(1)[1:]}</button>', body)
     style = "background:var(--highlight);color:var(--highlight-ink)"
     return LEGACY.sub(lambda m: f'<mark class="review-mark" style="{style}">{m.group(2)}</mark>'
@@ -87,35 +99,97 @@ def _plain(source):
     return out
 
 
-def _norm(text):
-    return re.sub(r"\s+", " ", text.replace("\u00a0", " ")).strip()
+def norm(text):
+    return re.sub(r"\s+", " ", (text or "").replace("\u00a0", " ")).strip()
 
 
-def find(source, quote):
-    """The source span of `quote` (reading text as shown on the page). Must occur once."""
-    want = _norm(quote)
+def _common_suffix(a, b):
+    n = 0
+    while n < min(len(a), len(b)) and a[-1 - n] == b[-1 - n]:
+        n += 1
+    return n
+
+
+def _common_prefix(a, b):
+    n = 0
+    while n < min(len(a), len(b)) and a[n] == b[n]:
+        n += 1
+    return n
+
+
+def find(source, quote, prefix=None, suffix=None):
+    """Where `quote` (reading text, as shown on the page) sits in the source: (start, end,
+    prefix, suffix), the last two being the reading text around it. Several hits: the one whose
+    surroundings best match prefix / suffix; a tie is refused."""
+    want = norm(quote)
     if len(want) < 3:
         raise ThreadError("select at least a few words")
     plain = _plain(source)
-    text = "".join(ch for ch, _s, _e in plain)
+    text = "".join(ch for ch, _start, _end in plain)
     hits = [m.start() for m in re.finditer(re.escape(want), text)]
     if not hits:
-        raise ThreadError("can't find that passage in the source; select within one paragraph, "
-                          "avoiding citation numbers and badges")
+        raise ThreadError("can't find that passage in the source: select within one paragraph, "
+                          "avoiding citation numbers and badges", 422)
     if len(hits) > 1:
-        raise ThreadError(f"that passage occurs {len(hits)} times; select a longer stretch")
-    start, end = plain[hits[0]][1], plain[hits[0] + len(want) - 1][2]
-    return start, end
+        pre, suf = norm(prefix), norm(suffix)
+        score = {h: (_common_suffix(text[:h].rstrip(), pre) if pre else 0)
+                 + (_common_prefix(text[h + len(want):].lstrip(), suf) if suf else 0) for h in hits}
+        best = max(score.values())
+        hits = [h for h in hits if score[h] == best]
+        if len(hits) > 1:
+            raise ThreadError(f"that passage occurs {len(hits)} times: select a longer passage", 422)
+    h = hits[0]
+    start, end = plain[h][1], plain[h + len(want) - 1][2]
+    return start, end, text[max(0, h - CONTEXT):h].lstrip(), text[h + len(want):h + len(want) + CONTEXT].rstrip()
 
 
-# --- Store ----------------------------------------------------------------------------------
+# --- Data -----------------------------------------------------------------------------------
+
+def upgrade(data, slug):
+    """A thread file written before the standard: add format, doc, message kinds, structured
+    resolved, and turn the "(reopened)" note into an action. Returns True if anything changed."""
+    changed = data.get("format") != FORMAT or data.get("doc") != slug
+    data["format"], data["doc"] = FORMAT, slug
+    for t in data.get("threads", []):
+        for m in t["messages"]:
+            if "kind" not in m:
+                m["kind"] = "human" if m["author"] == OWNER else "agent"
+                changed = True
+            if m.get("text") == "(reopened)" and "action" not in m:
+                m["text"], m["action"] = "", "reopen"
+                changed = True
+        if isinstance(t.get("resolved"), str):
+            who, _, at = t["resolved"].partition(", ")
+            t["resolved"] = dict(author=who, kind="human" if who == OWNER else "agent", at=at)
+            if not any(m.get("action") == "resolve" for m in t["messages"]):
+                t["messages"].append(dict(author=who, kind=t["resolved"]["kind"], at=at, text="", action="resolve"))
+            changed = True
+    return changed
+
+
+def waiting(t):
+    """Whose turn it is on an open thread: the agent after a human's message, else the human."""
+    return "agent" if t["messages"][-1]["kind"] == "human" else "human"
+
 
 class Store:
     def __init__(self, sources, slug, files):
-        """files: the post's source files that carry anchors (the authoring body first)."""
+        """files: the post's source files that carry markers (the authoring body first)."""
         self.slug, self.files = slug, [f for f in files if f.is_file()]
         self.path = sources / "threads" / f"{slug}.json"
         self.data = json.loads(self.path.read_text()) if self.path.is_file() else {"threads": []}
+        self.stale = upgrade(self.data, slug)
+        self.data = {"format": FORMAT, "doc": slug, **{k: v for k, v in self.data.items() if k not in ("format", "doc")}}
+
+    @staticmethod
+    @contextmanager
+    def lock(sources):
+        """One writer at a time, across the CLI and the endpoint (which runs the CLI)."""
+        folder = sources / "threads"
+        folder.mkdir(exist_ok=True)
+        with open(folder / ".lock", "w") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            yield
 
     def save(self):
         self.path.parent.mkdir(exist_ok=True)
@@ -125,108 +199,187 @@ class Store:
         for t in self.data["threads"]:
             if t["id"] == tid:
                 return t
-        raise ThreadError(f"{self.slug} has no thread {tid}")
+        raise ThreadError(f"no thread {tid} on {self.slug}", 404)
+
+    def sources(self):
+        return {f: f.read_text() for f in self.files}
+
+    def anchored(self):
+        found = set()
+        for text in self.sources().values():
+            found |= set(OPEN_MARK.findall(text))
+        return found
+
+    def view(self, t, anchored=None):
+        """A thread as the endpoint and `--json` show it: plus anchored and, if open, waiting."""
+        out = dict(t, anchored=t["id"] in (self.anchored() if anchored is None else anchored))
+        if t["status"] == "open":
+            out["waiting"] = waiting(t)
+        return out
+
+    def views(self):
+        anchored = self.anchored()
+        return [self.view(t, anchored) for t in self.data["threads"]]
+
+    def summary(self):
+        """For the post list: open threads, and how many wait on the person."""
+        open_ = [t for t in self.data["threads"] if t["status"] == "open"]
+        return dict(open=len(open_), waiting_human=sum(waiting(t) == "human" for t in open_))
 
     def next_id(self):
         used = [int(t["id"][1:]) for t in self.data["threads"]]
-        for f in self.files:
-            used += [int(n[1:]) for n in OPEN_MARK.findall(f.read_text())]
+        for text in self.sources().values():
+            used += [int(n) for n in re.findall(r"<!--/?THREAD t(\d+)-->", text)]
         return f"t{max(used, default=0) + 1}"
 
-    def anchor(self, tid, quote):
-        """Wrap the quote in every source file of the post; all or nothing."""
+    def anchor(self, tid, quote, prefix=None, suffix=None):
+        """Wrap the quote in every source file of the post; all or nothing. Returns the
+        reading-text prefix and suffix found around it (in the first file)."""
         if not self.files:
-            raise ThreadError(f"{self.slug}: no source file")
-        new = {}
-        for f in self.files:
-            source = f.read_text()
-            start, end = find(source, quote)
-            if "<!--" in source[start:end]:
-                raise ThreadError("that passage overlaps another thread; select around it")
+            raise ThreadError(f"{self.slug}: no source file", 404)
+        new, around = {}, None
+        for f, source in self.sources().items():
+            start, end, pre, suf = find(source, quote, prefix, suffix)
+            if "<!--" in source[start:end] or _inside_pair(source, start):
+                raise ThreadError("that passage overlaps another thread: select around it", 422)
+            around = around or (pre, suf)
             new[f] = source[:start] + f"<!--THREAD {tid}-->" + source[start:end] + f"<!--/THREAD {tid}-->" + source[end:]
         for f, text in new.items():
             f.write_text(text)
+        return around
 
     def unanchor(self, tid):
-        for f in self.files:
-            source = f.read_text()
+        for f, source in self.sources().items():
             text = re.sub(rf"<!--/?THREAD {tid}-->", "", source)
             if text != source:
                 f.write_text(text)
 
-    def anchored(self):
-        found = set()
-        for f in self.files:
-            found |= set(OPEN_MARK.findall(f.read_text()))
-        return found
+    def message(self, author, kind, text, action=None):
+        m = dict(author=author, kind=kind, at=now(), text=(text or "").strip())
+        if action:
+            m["action"] = action
+        return m
 
-    # Commands
-    def add(self, quote, text, author):
+    # Operations: each returns the thread after the change.
+    def add(self, quote, text, author, kind, prefix=None, suffix=None, tags=None):
+        if not norm(text):
+            raise ThreadError("write a message first")
         tid = self.next_id()
-        self.anchor(tid, quote)
-        self.data["threads"].append(dict(id=tid, quote=_norm(quote), status="open", created=now(),
-                                         messages=[dict(author=author, at=now(), text=text.strip())]))
+        pre, suf = self.anchor(tid, quote, prefix, suffix)
+        t = dict(id=tid, quote=norm(quote), prefix=norm(prefix) or pre, suffix=norm(suffix) or suf,
+                 status="open", created=now(), messages=[self.message(author, kind, text)])
+        if tags:
+            t["tags"] = tags
+        self.data["threads"].append(t)
         self.save()
-        return tid
+        return t
 
-    def reply(self, tid, text, author):
+    def reply(self, tid, text, author, kind):
         t = self.get(tid)
-        t["messages"].append(dict(author=author, at=now(), text=text.strip()))
+        if t["status"] != "open":
+            raise ThreadError(f"{tid} is resolved: reopen it to reply", 409)
+        if not norm(text):
+            raise ThreadError("write a reply first")
+        t["messages"].append(self.message(author, kind, text))
         self.save()
+        return t
 
-    def resolve(self, tid, author, text=None):
+    def resolve(self, tid, author, kind, text=None):
         t = self.get(tid)
-        if text:
-            t["messages"].append(dict(author=author, at=now(), text=text.strip()))
-        t["status"], t["resolved"] = "resolved", f"{author}, {now()}"
+        if t["status"] != "open":
+            raise ThreadError(f"{tid} is already resolved", 409)
+        m = self.message(author, kind, text, "resolve")
+        t["messages"].append(m)
+        t["status"], t["resolved"] = "resolved", dict(author=author, kind=kind, at=m["at"])
         self.unanchor(tid)
         self.save()
+        return t
 
-    def reopen(self, tid, author):
+    def reopen(self, tid, author, kind, text=None):
+        """Re-anchor by the stored quote; if it is gone, the thread reopens orphaned."""
         t = self.get(tid)
-        if tid not in self.anchored():
-            self.anchor(tid, t["quote"])
+        if t["status"] == "open":
+            raise ThreadError(f"{tid} is already open", 409)
+        if t.get("quote") and tid not in self.anchored():
+            try:
+                self.anchor(tid, t["quote"], t.get("prefix"), t.get("suffix"))
+            except ThreadError:
+                pass
         t["status"] = "open"
         t.pop("resolved", None)
-        t["messages"].append(dict(author=author, at=now(), text="(reopened)"))
+        t["messages"].append(self.message(author, kind, text, "reopen"))
         self.save()
+        return t
 
     def migrate(self, author="writer"):
-        """Turn inline REVIEW notes into threads. Returns the new thread ids."""
-        made, texts = [], {f: f.read_text() for f in self.files}
-        # One note per passage, in the authoring file's order; the same note in a generated
-        # copy gets the same id.
-        first = self.files[0] if self.files else None
-        if first is None:
-            return made
-        notes = LEGACY.findall(texts[first])
+        """Inline REVIEW notes become threads; an old-format file is rewritten. Returns new ids."""
+        made, texts = [], self.sources()
+        notes = LEGACY.findall(texts[self.files[0]]) if self.files else []
         base = int(self.next_id()[1:])
         for k, (note, passage) in enumerate(notes):
             tid = f"t{base + k}"
-            self.data["threads"].append(dict(id=tid, quote=_norm(re.sub(r"<[^>]+>", "", html.unescape(passage))),
+            self.data["threads"].append(dict(id=tid, quote=norm(re.sub(r"<[^>]+>", "", html.unescape(passage))),
                                              status="open", created=now(),
-                                             messages=[dict(author=author, at=now(), text=note.strip())]))
+                                             messages=[self.message(author, "agent", note)]))
             made.append(tid)
         for f, text in texts.items():
             order = iter(range(base, base + len(notes)))
 
-            def anchor(m):
+            def wrap(m):
                 tid = f"t{next(order)}"
                 return f"<!--THREAD {tid}-->{m.group(2)}<!--/THREAD {tid}-->"
-            f.write_text(LEGACY.sub(anchor, text))
-        if made:
+            if notes:
+                f.write_text(LEGACY.sub(wrap, text))
+        # Threads from before the standard have no prefix / suffix: take them from the source.
+        texts = self.sources()
+        for t in self.data["threads"]:
+            if t.get("quote") and "prefix" not in t and self.files:
+                try:
+                    _s, _e, t["prefix"], t["suffix"] = find(texts[self.files[0]], t["quote"])
+                    self.stale = True
+                except ThreadError:
+                    pass
+        if made or (self.stale and self.path.is_file()):
             self.save()
         return made
 
-    def summary(self):
-        """For the post list: open threads, and how many wait for Vimacs (last word not theirs)."""
-        open_ = [t for t in self.data["threads"] if t["status"] == "open"]
-        return dict(open=len(open_), for_vimacs=sum(t["messages"][-1]["author"] != "Vimacs" for t in open_))
-
     def check(self):
-        """Problems: anchors without a thread, open threads without an anchor."""
-        anchored, known = self.anchored(), {t["id"]: t for t in self.data["threads"]}
-        problems = [f"anchor {tid} has no thread" for tid in sorted(anchored - set(known))]
-        problems += [f"open thread {tid} lost its anchor (the passage was edited away?)"
-                     for tid, t in known.items() if t["status"] == "open" and tid not in anchored]
+        """Problems between markers and data (the standard's `check`)."""
+        problems, known = [], {}
+        for t in self.data["threads"]:
+            if t["id"] in known:
+                problems.append(f"thread id {t['id']} used twice")
+            known[t["id"]] = t
+        anchored = set()
+        for f, text in self.sources().items():
+            stack, seen = [], set()
+            for m in ANY_MARK.finditer(text):
+                closing, tid = m.group(1) == "/", m.group(2)
+                if not closing:
+                    if stack:
+                        problems.append(f"{f.name}: {tid} starts inside {stack[-1]} (overlap)")
+                    if tid in seen:
+                        problems.append(f"{f.name}: {tid} anchored twice")
+                    seen.add(tid)
+                    stack.append(tid)
+                elif not stack or stack[-1] != tid:
+                    problems.append(f"{f.name}: end of {tid} without its start, or crossing another thread")
+                else:
+                    stack.pop()
+            problems += [f"{f.name}: {tid} is never closed" for tid in stack]
+            anchored |= seen
+        problems += [f"marker {tid} has no thread" for tid in sorted(anchored - set(known))]
+        for tid, t in known.items():
+            if t["status"] == "open" and tid not in anchored:
+                problems.append(f"open thread {tid} is orphaned (its passage was edited away?)")
+            if t["status"] == "resolved" and tid in anchored:
+                problems.append(f"resolved thread {tid} still has markers")
         return problems
+
+
+def _inside_pair(source, pos):
+    """Whether `pos` falls between an open marker and its close (a new thread would nest)."""
+    depth = 0
+    for m in ANY_MARK.finditer(source, 0, pos):
+        depth += -1 if m.group(1) else 1
+    return depth > 0

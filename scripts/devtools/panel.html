@@ -201,7 +201,7 @@ window.devHoldReload = true;
       make('span', { textContent: `${p.minutes} min · ${p.words.toLocaleString()} words` }),
       make('span', { textContent: `${p.refs} refs · ${p.figures} fig` }),
       ...(p.threads && p.threads.open ? [make('a', { href: `${p.url}#threads`, textContent:
-        `${p.threads.open} open thread${p.threads.open > 1 ? 's' : ''}${p.threads.for_vimacs ? ` · ${p.threads.for_vimacs} for you` : ''}` })] : []),
+        `${p.threads.open} open thread${p.threads.open > 1 ? 's' : ''}${p.threads.waiting_human ? ` · ${p.threads.waiting_human} for you` : ''}` })] : []),
       msg,
     ]));
     const li = make('li', { className: 'wd-post' + (open.has(p.slug) ? ' editing' : '') }, [row]);

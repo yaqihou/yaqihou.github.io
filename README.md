@@ -96,23 +96,28 @@ uv run --no-project python scripts/writing.py publish <slug>  # mark it publishe
 uv run --no-project python scripts/writing.py                 # rebuild the pages (production)
 ```
 
-**Review threads.** A writer (or Vimacs, from the dev view) can open a thread on a passage
-instead of writing a note into the post. The source keeps only an anchor,
-`<!--THREAD t3-->the passage<!--/THREAD t3-->`; the conversation (quote, messages, open or
-resolved) lives in `threads/<slug>.json` beside the private sources. The dev view highlights each
-anchored passage with a numbered badge that opens the thread; the production build drops the
-anchors and keeps the text. Resolving removes the anchor and keeps the conversation.
+**Review threads.** Drafts are discussed in threads anchored to a passage, following
+"review-threads/1", the standard of the Redline browser extension. The source keeps only markers,
+`<!--THREAD t3-->the passage<!--/THREAD t3-->`; the conversation (quote, status, messages from
+the person or an agent) lives in `threads/<slug>.json` beside the private sources. In the dev view
+each post links its thread endpoint (`<link rel="review-threads">`, served by `preview.py --live
+--dev` at `/__dev/api/review-threads?doc=<slug>`); the passage sits between empty milestones,
+highlighted, with a numbered badge that opens the thread. The site's own panel or Redline reads and
+writes there. The production build drops the markers and keeps the text, and `check_site.py` fails
+if any thread trace reaches a public page.
+While a reply is being typed (in the site's panel or in Redline), `<html>` carries
+`data-review-busy` and the live reload waits; it reloads once the text is sent or dropped.
 
 ```sh
-uv run --no-project python scripts/writing.py review list [<slug>] [--all] [--json]
+uv run --no-project python scripts/writing.py review list [<slug>] [--all] [--waiting agent|human] [--json]
 uv run --no-project python scripts/writing.py review add <slug> --quote "the passage" --text "PRIVATE? why"
 uv run --no-project python scripts/writing.py review reply <slug> t3 --text "..." [--as NAME]
 uv run --no-project python scripts/writing.py review resolve <slug> t3 [--text "closing note"]
-uv run --no-project python scripts/writing.py review check     # anchors and threads agree
+uv run --no-project python scripts/writing.py review check     # markers and threads agree
 ```
 
-The older inline notes, `<!--REVIEW: note-->text<!--/REVIEW-->`, still render the same way;
-`writing.py review migrate` turns them into threads.
+`review migrate` converts the older inline notes (`<!--REVIEW: note-->text<!--/REVIEW-->`) and
+thread files from before the standard.
 
 Each post has a status. Only published posts get a public page, a place in Writing and the
 feed, and links from other pages; a link to an unpublished post becomes plain text.
