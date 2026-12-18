@@ -3,7 +3,10 @@
 Copies the public files to a temporary folder, serves them on a loopback port it picks
 itself, and stops the server when done. Nothing is served from the working copy.
 
-    uv run --no-project --with playwright python scripts/check_render.py [--shots DIR] [--json] [pages...]
+    uv run --no-project --with playwright python scripts/check_render.py [--dev] [--shots DIR] [--json] [pages...]
+
+--dev renders the development view (.dev-site/ over the public files), drafts included.
+Default pages that the chosen view doesn't have (drafts, in production) are skipped.
 
 Exit code 0 when every render passes, 1 otherwise.
 """
@@ -18,10 +21,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from preview import copy_public_files  # noqa: E402
+from preview import DEV_DIR, copy_public_files  # noqa: E402
 
 DEFAULT_PAGES = (
-    "writing.html", "posts/home-cooked-software.html", "posts/home-cooked-software-all.html",
+    "writing.html", "posts/home-cooked-software.html", "posts/2026-12-09-growing-without-a-blueprint.html",
+    "posts/home-cooked-software-all.html",
     "posts/2026-12-08-small-services-one-box.html", "posts/2026-12-08-reading-my-own-record.html",
     "posts/2026-12-08-three-small-apps.html", "projects.html",
 )
@@ -57,7 +61,8 @@ PROBE = """() => {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("pages", nargs="*", default=DEFAULT_PAGES)
+    parser.add_argument("pages", nargs="*")
+    parser.add_argument("--dev", action="store_true", help="render the development view, drafts included")
     parser.add_argument("--shots", type=Path, help="save a full-page PNG of every render here")
     parser.add_argument("--json", action="store_true", help="print results as JSON")
     args = parser.parse_args()
@@ -67,7 +72,9 @@ def main():
     results = []
     with TemporaryDirectory() as tmp:
         site = Path(tmp) / "site"
-        copy_public_files(site)
+        copy_public_files(site, dev=args.dev)
+        if not args.pages:
+            args.pages = [name for name in DEFAULT_PAGES if (site / name).is_file()]
         server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(site)))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()

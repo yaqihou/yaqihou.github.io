@@ -499,11 +499,17 @@ chartreuse Draft flag while a post is unpublished. Citations are small raised ac
 linking to a numbered References list set in a smaller size under a fine rule. Body text
 carries a light touch of emphasis: three to five key terms or phrases per post in Public Sans
 600 (`<strong>`), at most one per paragraph, never in headings, links or the friend line.
+In paragraphs it also carries a chartreuse highlighter stroke across the lower half of the
+text (`--highlight`; mixed down to 34% in dark mode), so it reads apart from body weight;
+bold labels at the head of list items stay plain 600.
 There is no italic face, so `<em>` is reserved for titles and rare stress. The closing
 "What I'd tell a friend" line sits between fine rules under a small accent label. Every post
 ends with one, series part or standalone: one or two plain sentences of advice, no emphasis. The pager
 shows previous and next as two columns of muted labels and titles, stacked on mobile. A code-
 name glossary is a two-column definition list with fine rules, one column on mobile.
+
+A post can open with a short aside (a pointer such as "Get Redline"): muted 15px body text
+between fine rules under a small accent label, the friend line's quieter cousin.
 
 A screenshot in a post sits in the same figure as a diagram: full column width, a fine
 `--line` border on the surface colour, and a muted caption saying what is shown.
@@ -515,6 +521,12 @@ wide one at 900px and below so text never drops under about 14px. Diagrams carry
 a description and a caption, and never show hosts, ports or addresses. Simple charts use
 the same classes: accent bars, muted (`--line`) bars for the rest, a chartreuse bar for the one
 value to notice, fine rules for axes, and direct labels instead of legends.
+A dot chart uses an accent dot for the point to notice and muted dots for the rest, with
+halo-backed direct labels. A rank grid fills a cell with the accent for a hit (number in
+`--bg`), outlines it in the accent for a near miss, leaves it as a plain box with a muted dash
+for a miss, and marks the cells to notice in chartreuse (number in `--highlight-ink`, which
+holds its contrast in both themes). Number cells in post tables align right with tabular
+figures; a table wider than the phone column sits in `.table-wrap` and scrolls sideways.
 
 The Projects gallery leads with the product, not the code. Projects sit in groups, each with an
 Afacad heading and a muted intro line. Each entry is a screenshot (fine border, caption saying

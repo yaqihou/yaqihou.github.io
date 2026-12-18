@@ -1,5 +1,6 @@
 # Local notes and agent context (kept on this machine only)
 docs-dev/
+writing-guide/
 CLAUDE.md
 .claude/
 .agents/

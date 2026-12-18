@@ -49,6 +49,15 @@
         ],
         "createdAt": "2026-09-20T16:44:23.294Z",
         "reason": "Agent verified: detector flags .career-timeline li.timeline-current .timeline-node::before from shared assets/css/style.css, but research.html contains no career-timeline, timeline-current, or timeline-node elements. Its research diagram animates particle positions and waves, not a status pulse. File-scoped false positive; existing design unchanged."
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "scripts/devtools/panel.html"
+        ],
+        "createdAt": "2026-12-15T23:32:03.925Z",
+        "reason": "agent triage: panel.html has no animation, @keyframes or pulse; its status labels are static text chips"
       }
     ]
   }

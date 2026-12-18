@@ -247,6 +247,9 @@ html.name-docking::view-transition-new(site-wordmark) { animation: name-dock-in 
 .prose code { font-size: .9em; }
 .prose table { border-collapse: collapse; width: 100%; }
 .prose td, .prose th { text-align: left; border-bottom: 1px solid var(--line); padding: 12px; }
+.prose td.num, .prose th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.table-wrap { overflow-x: auto; margin: 26px 0; }
+.table-wrap table { min-width: 560px; }
 .prose details { border-top: 1px solid var(--line); margin: 0; }
 .prose details:last-child { border-bottom: 1px solid var(--line); }
 .prose summary { list-style: none; display: flex; align-items: center; gap: 20px; padding: 23px 4px; cursor: pointer; line-height: 1.5; }
@@ -566,6 +569,9 @@ html.theme-switching::view-transition-new(root) { animation: theme-in 520ms var(
 .post-body > section { margin-bottom: 50px; }
 .post-body h2 { font-size: 2.15rem; margin: 0 0 22px; }
 .post-body h3 { font-size: 1.6rem; margin: 30px 0 14px; }
+/* Key phrases in post prose: a chartreuse highlighter stroke across the lower half of the text. */
+.post-body p strong { --mark: var(--highlight); font-weight: 600; padding: 0 .12em; margin: 0 -.12em; background: linear-gradient(transparent 42%, var(--mark) 42%, var(--mark) 94%, transparent 94%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+:root[data-theme='dark'] .post-body p strong { --mark: color-mix(in srgb, var(--highlight) 34%, transparent); }
 .cite { font-size: .72em; line-height: 0; vertical-align: super; white-space: nowrap; }
 .prose .cite a { text-decoration: none; padding: 0 1px; }
 .prose .cite a:hover { text-decoration: underline; }
@@ -589,6 +595,8 @@ html.theme-switching::view-transition-new(root) { animation: theme-in 520ms var(
 .diagram-tall { display: none; }
 .friend-line { margin: 50px 0 46px; padding: 24px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font: 500 1.4rem/1.45 var(--font-display); max-width: 60ch; }
 .friend-line span { display: block; margin-bottom: 6px; font: 600 12px/1.5 var(--font-body); color: var(--accent); }
+.post-aside { margin: 0 0 48px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 15px; line-height: 1.6; max-width: 72ch; }
+.post-aside span { display: block; margin-bottom: 4px; font: 600 12px/1.5 var(--font-body); color: var(--accent); }
 .references h2 { font-size: 1.7rem; margin-bottom: 16px; }
 .prose .references ol { padding-left: 24px; margin: 0; font-size: 14px; line-height: 1.6; }
 .prose .references li { margin-bottom: 12px; padding-left: 6px; }
@@ -701,6 +709,10 @@ html.theme-switching::view-transition-new(root) { animation: theme-in 520ms var(
 .diagram .bar-highlight { fill: var(--highlight); }
 .diagram .rule { fill: none; stroke: var(--line); stroke-width: 1; }
 .diagram .arrowhead { fill: var(--accent); stroke: none; }
+.diagram .muted { fill: var(--muted); }
+.diagram .dot-muted { fill: var(--muted); }
+.diagram .on-accent { fill: var(--bg); }
+.diagram .on-highlight { fill: var(--highlight-ink); }
 .diagram .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
 /* Series v2: where-we-are strip at the top of each part */
 .post-orient { margin: 0 0 52px; padding: 20px 0 22px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }

@@ -64,7 +64,9 @@ removed when the server stops. No Python packages are needed.
 
 While editing, add `--live`: the working copy is served directly (still only the
 allowlisted public files, with caching off) and open pages reload themselves within
-a second of any public file being saved. The reload script is added to pages as they
+a second of any public file being saved. One watcher thread checks the files twice a second
+and pushes changes over a single Server-Sent Events stream (`/__live`), which all tabs share
+through a SharedWorker; pages don't poll, and the stream isn't logged. The reload script is added to pages as they
 are served; the files on disk are unchanged. New `posts/*.html` pages are served without a restart; a change to
 `scripts/preview.py` itself (its allowlist) needs one. Use the default mode for a last check of
 exactly what will be published.
@@ -91,12 +93,67 @@ rebuild; don't edit those pages by hand.
 ```sh
 uv run --no-project python scripts/writing.py list            # every post: status, date, size
 uv run --no-project python scripts/writing.py publish <slug>  # mark it published, dated today
-uv run --no-project python scripts/writing.py                 # rebuild the pages
+uv run --no-project python scripts/writing.py                 # rebuild the pages (production)
 ```
- Each post has a status. Only published posts get a public page, a place in Writing and the
-feed, and links from other pages; a link to an unpublished post becomes plain text. Draft pages
-are still built for reading locally, and git is told to ignore them (`.git/info/exclude`), so
-only published pages can be committed. `scripts/preview.py` picks up `posts/*.html` by itself.
+
+**Review threads.** A writer (or Vimacs, from the dev view) can open a thread on a passage
+instead of writing a note into the post. The source keeps only an anchor,
+`<!--THREAD t3-->the passage<!--/THREAD t3-->`; the conversation (quote, messages, open or
+resolved) lives in `threads/<slug>.json` beside the private sources. The dev view highlights each
+anchored passage with a numbered badge that opens the thread; the production build drops the
+anchors and keeps the text. Resolving removes the anchor and keeps the conversation.
+
+```sh
+uv run --no-project python scripts/writing.py review list [<slug>] [--all] [--json]
+uv run --no-project python scripts/writing.py review add <slug> --quote "the passage" --text "PRIVATE? why"
+uv run --no-project python scripts/writing.py review reply <slug> t3 --text "..." [--as NAME]
+uv run --no-project python scripts/writing.py review resolve <slug> t3 [--text "closing note"]
+uv run --no-project python scripts/writing.py review check     # anchors and threads agree
+```
+
+The older inline notes, `<!--REVIEW: note-->text<!--/REVIEW-->`, still render the same way;
+`writing.py review migrate` turns them into threads.
+
+Each post has a status. Only published posts get a public page, a place in Writing and the
+feed, and links from other pages; a link to an unpublished post becomes plain text.
+
+There are two views of the site:
+
+- **Production** (the repository): what a push publishes. The normal build writes approved
+  posts only; draft pages are never written into the repository, and their paths (plus images
+  only drafts use) are listed in `.git/info/exclude` as a second guard.
+- **Development** (`.dev-site/`, git-ignored): every post, as if all were published, with a
+  Draft flag on drafts. `writing.py --dev` writes only the generated pages there; the preview
+  serves them over the working copy.
+
+```sh
+uv run --no-project python scripts/preview.py --live --dev     # review everything, drafts included
+uv run --no-project python scripts/preview.py --live           # what a push would publish
+uv run --no-project python scripts/check_site.py --dev         # links and anchors, drafts included
+uv run --no-project --with playwright python scripts/check_render.py --dev
+```
+
+`preview.py --dev` builds `.dev-site/` when it starts, and with `--live` rebuilds it (and
+reloads open pages) whenever a post source, `posts.json`, `projects.html` or the generator is
+saved. Without `--dev` the checks and the preview look at production only.
+
+With `--live --dev` the preview is also the **writer dashboard**, at `/__dev/`: every post
+with its stage (Draft, Approved: marked published but the production build hasn't run, Built:
+not committed, Committed: not pushed, Live), a Publish button with a date, Back to draft, and
+an editor for each post's metadata (date, title, standfirst, topic; for series parts also act,
+"covers", "takeaway", map label and projects), plus each post's open review threads. Every page
+in this view carries a small dev bar with the post's stage and a Publish button. On a post, the
+bar also lists its threads: click a badge to read and reply, Resolve or Reopen, or select a passage
+and click Comment to start a thread. Publishing a post with open threads prints a note. All of it
+goes through the same commands as the CLI:
+
+```sh
+uv run --no-project python scripts/writing.py set <slug> date=2026-12-01 "title=New title"
+```
+
+Nothing reaches the public site until the release step: production build, checks, commit, push.
+The dashboard's files are in `scripts/devtools/`; its write endpoints accept only same-origin
+JSON requests, and exist only in `--live --dev`.
 
 ### Other checks
 

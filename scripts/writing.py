@@ -14,11 +14,25 @@ Shorthand [^1] or [^1,3] becomes numbered citation links. Links between posts ar
 /posts/<any-date>-<slug>.html and resolved to each post's current URL.
 
 Status: only "published" posts get a public page, a Writing entry, a feed entry and links.
-Drafts are built too, for reading locally, and listed in .git/info/exclude so git ignores them.
+The normal build writes the production site into the repository: approved posts only, and no
+draft page at all. Draft paths (and images only drafts use) are also listed in
+.git/info/exclude, so git ignores them even if one turns up.
 
-    uv run --no-project python scripts/writing.py [build]          write every page
+--dev builds the development copy instead: every post, as if all were published (drafts keep
+a Draft flag), written to .dev-site/ (git-ignored). It holds only the generated pages; serve it
+over the working copy with `scripts/preview.py --dev`, which also rebuilds it on change.
+
+    uv run --no-project python scripts/writing.py [build]          production: approved posts only
+    uv run --no-project python scripts/writing.py --dev [build]    development: every post, in .dev-site/
     uv run --no-project python scripts/writing.py list [--json]    status, date, size of each post
     uv run --no-project python scripts/writing.py publish SLUG [--date YYYY-MM-DD] [--undo]
+    uv run --no-project python scripts/writing.py set SLUG FIELD=VALUE ...   edit a post's metadata
+    uv run --no-project python scripts/writing.py review list|add|reply|resolve|reopen|migrate|check ...
+                                                                    review threads (scripts/review_threads.py)
+
+`set` edits posts.json only (title, standfirst, date, topic; for series parts also act, covers,
+takeaway, map_label, projects as a comma-separated list). Run `build` afterwards. The dev
+control panel (`scripts/preview.py --live --dev`, /__dev/) uses these same commands.
 
 Use --sources DIR (before the command) or WRITING_SOURCES to read sources from elsewhere.
 One series is supported; standalone posts are unlimited.
@@ -39,6 +53,11 @@ def _sources():
 
 
 SOURCES = _sources()
+# Development build: every post shown, written to DEV_DIR. Read here because what counts as
+# published is decided once, at import; argparse below only documents the flag.
+DEV = "--dev" in sys.argv
+DEV_DIR = SITE / ".dev-site"
+OUT = DEV_DIR if DEV else SITE
 MANIFEST_FILE = SOURCES / "posts.json"
 MANIFEST = json.loads(MANIFEST_FILE.read_text())
 SERIES_META = MANIFEST["series"]
@@ -133,8 +152,17 @@ for _p in STANDALONE:
 # Publishing state. "published" pages are public: they are written, linked and listed.
 # Anything else is a draft: its page is still written for local reading, but no public page
 # links to it, Writing and the feed leave it out, and git is told to ignore it (.git/info/exclude).
-def is_pub(p):
+def is_approved(p):
     return p.get("status") == "published"
+
+
+def is_pub(p):
+    """Shown as published in this build: approved posts, or every post in a --dev build."""
+    return DEV or is_approved(p)
+
+
+def draft_flag(p):
+    return "" if is_approved(p) else '<span class="draft-flag">Draft</span>'
 
 
 PUBLISHED = [p for p in POSTS if is_pub(p)]
@@ -171,13 +199,31 @@ def text_words(fragment):
     fragment = re.sub(r'<section class="references".*', "", fragment, flags=re.S)
     fragment = re.sub(r"<svg.*?</svg>", " ", fragment, flags=re.S)
     fragment = re.sub(r"<figcaption.*?</figcaption>", " ", fragment, flags=re.S)
+    fragment = re.sub(r'<span class="review-note".*?</span>', " ", fragment, flags=re.S)
+    fragment = review_threads.strip_for_count(fragment)
     fragment = re.sub(r"\[\^[\d, ]+\]", "", fragment)
     text = html.unescape(re.sub(r"<[^>]+>", " ", fragment))
     return len(re.findall(r"[A-Za-z0-9][\w'’.-]*", text))
 
 
+# Review threads (scripts/review_threads.py): <!--THREAD t3-->passage<!--/THREAD t3--> anchors in
+# a source, the conversation in threads/<slug>.json. The dev build highlights the passage and adds
+# a badge that opens the thread; production drops the anchors and keeps the text.
+import review_threads
+
+
+def thread_files(p):
+    """The source files that carry a post's anchors: the authoring body first, if a figure
+    script splices it into the post source (figures/<slug>/body.html), then the post source."""
+    return [SOURCES / "figures" / p["slug"] / "body.html", p["body"]]
+
+
+def threads(p):
+    return review_threads.Store(SOURCES, p["slug"], thread_files(p))
+
+
 def body_of(p):
-    return p["body"].read_text()
+    return review_threads.render(p["body"].read_text(), DEV)
 
 
 def minutes(p):
@@ -235,7 +281,7 @@ def post_page(i, p):
     else:
         pager += f'<a class="pager-next" href="{HUB}"><span>The end</span>Back to the series</a>'
     pager += "</nav>"
-    flag = "" if public else '<span class="draft-flag">Draft</span>'
+    flag = draft_flag(p)
     page = head(f"{p['title']} | Yaqi Hou", p["standfirst"], "post-page")
     page += f'''
 <main id="main-content" class="detail-page">
@@ -294,7 +340,7 @@ def writing_page():
     entries = [(p["date"], i, p, f'<a href="{HUB}">{SERIES}</a>, part {i + 1}') for i, p in enumerate(POSTS) if is_pub(p)]
     entries += [(p["date"], 0, p, html.escape(p.get("topic", "Essay"))) for p in STANDALONE if is_pub(p)]
     items = "".join(
-        f'<li><time datetime="{p["date"]}">{nice_date(p["date"])}</time><div><h3><a href="{url(p)}">{html.escape(p["title"])}</a></h3><p>{p["standfirst"]}</p><p class="post-label">{label}</p></div></li>'
+        f'<li><time datetime="{p["date"]}">{nice_date(p["date"])}</time><div><h3><a href="{url(p)}">{html.escape(p["title"])}</a></h3><p>{p["standfirst"]}</p><p class="post-label">{label}{draft_flag(p)}</p></div></li>'
         for _, _, p, label in sorted(entries, key=lambda t: (t[0], t[1]), reverse=True))
     newest = max((p["date"] for p in PUBLISHED), default=None)
     page = head("Writing | Yaqi Hou", f"Writing by Yaqi Hou: essays and field notes, including the series {SERIES}.", "page-writing")
@@ -326,7 +372,7 @@ def series_page():
                        f'<p class="all-link">{len(PUBLISHED)} of {len(POSTS)} parts out so far. <a href="{{{{FIRST}}}}">Start with part 1</a>.</p>',
                        intro, count=1, flags=re.S)
     first = min((p["date"] for p in PUBLISHED), default=DRAFT_DATE)
-    flag = "" if PUBLISHED else '<span class="draft-flag">Draft</span>'
+    flag = "" if any(map(is_approved, POSTS)) else '<span class="draft-flag">Draft</span>'
     aside_link = f'<a class="contents-contact" href="{ALL}">Read it all on one page {ICON_ARROW}</a>' if ALL_PUBLISHED else ""
     page = head(f"{SERIES} | Yaqi Hou", f"{SERIES}: {SUBTITLE}. A series in {len(POSTS)} parts by Yaqi Hou.", "post-page page-series")
     page += f'''
@@ -383,7 +429,7 @@ def all_page():
     <p class="post-kicker"><a href="{HUB}">{SERIES}</a> · all on one page</p>
     <h1 id="series-title">{SERIES}</h1>
     <p class="post-standfirst">{SUBTITLE}. All {len(POSTS)} parts in order, about {total} minutes.</p>
-    <p class="post-meta"><time datetime="{DRAFT_DATE}">{nice_date(DRAFT_DATE)}</time><span class="draft-flag">Draft</span></p>
+    <p class="post-meta"><time datetime="{DRAFT_DATE}">{nice_date(DRAFT_DATE)}</time>{"" if all(map(is_approved, POSTS)) else '<span class="draft-flag">Draft</span>'}</p>
   </header>
   <div class="reading-layout"><aside class="contents"><nav aria-label="Parts"><p>Parts</p><ol class="all-toc">{toc}</ol></nav><a class="contents-contact" href="{HUB}">About the series {ICON_ARROW}</a></aside><article class="prose post-body all-parts">
 {parts}
@@ -460,7 +506,7 @@ def patch_projects():
         if not count:
             print("projects.html: no story list for", pid)
     text = re.sub(r'<a href="/posts/[^"]*">[^<]*</a>(\.</p></header>)', f'<a href="{HUB}">{SERIES}</a>\\1', text)
-    path.write_text(text)
+    (OUT / "projects.html").write_text(text)
 
 
 def standalone_page(p):
@@ -472,7 +518,7 @@ def standalone_page(p):
     if 'class="references"' in body:
         toc += '<li><a href="#references">References</a></li>'
     words = text_words(body)
-    flag = "" if public else '<span class="draft-flag">Draft</span>'
+    flag = draft_flag(p)
     page = head(f"{p['title']} | Yaqi Hou", re.sub("<[^>]+>", "", p["standfirst"]), "post-page")
     page += f'''
 <main id="main-content" class="detail-page">
@@ -503,58 +549,80 @@ def exclude_drafts(paths):
     path.write_text((text + "\n\n" if text else "") + block + "\n")
 
 
+# Metadata `set` may change, by kind of post. The slug is left out on purpose: it names the
+# source file. Status changes through `publish`.
+EDITABLE = {
+    "series": ("title", "standfirst", "date", "act", "covers", "takeaway", "map_label", "projects"),
+    "standalone": ("title", "standfirst", "date", "topic"),
+}
+
+
+def meta(p, kind):
+    return {key: p.get(key, [] if key == "projects" else "") for key in EDITABLE[kind]}
+
+
 def rows():
     """One row per post, series parts first, for `list`."""
     out = []
     for i, p in enumerate(POSTS):
         out.append(dict(kind="series", part=i + 1, slug=p["slug"], status=p.get("status", "draft"), date=p["date"],
-                        title=p["title"], words=text_words(body_of(p)), minutes=minutes(p), url=url(p),
-                        refs=len(re.findall(r'<li id="ref-', body_of(p))), figures=body_of(p).count("<figure")))
-    for p in STANDALONE:
-        out.append(dict(kind="standalone", part=None, slug=p["slug"], status=p.get("status", "draft"), date=p["date"],
+                        meta=meta(p, "series"),
                         title=p["title"], words=text_words(body_of(p)), minutes=minutes(p), url=url(p),
                         refs=len(re.findall(r'<li id="ref-', body_of(p))), figures=body_of(p).count("<figure"),
-                        topic=p.get("topic", "Essay")))
+                        threads=threads(p).summary()))
+    for p in STANDALONE:
+        out.append(dict(kind="standalone", part=None, slug=p["slug"], status=p.get("status", "draft"), date=p["date"],
+                        meta=meta(p, "standalone"),
+                        title=p["title"], words=text_words(body_of(p)), minutes=minutes(p), url=url(p),
+                        refs=len(re.findall(r'<li id="ref-', body_of(p))), figures=body_of(p).count("<figure"),
+                        topic=p.get("topic", "Essay"), threads=threads(p).summary()))
     return out
 
 
 def build():
-    posts_dir = SITE / "posts"
-    posts_dir.mkdir(exist_ok=True)
-    drafts = set()
+    """Write the pages to OUT. Production writes approved posts only and removes any draft page
+    left in the repository; --dev writes every post to .dev-site/ and touches nothing else."""
+    posts_dir = OUT / "posts"
+    posts_dir.mkdir(parents=True, exist_ok=True)
     pages = [(url(p), *post_page(i, p), p) for i, p in enumerate(POSTS)]
     pages += [(url(p), *standalone_page(p), p) for p in STANDALONE]
-    for path, page, _words, p in pages:
-        (SITE / path.lstrip("/")).write_text(page)
-        if not is_pub(p):
-            drafts.add(path.lstrip("/"))
-    if not ALL_PUBLISHED:
+    written = [(path, page, p) for path, page, _words, p in pages if is_pub(p)]
+    for path, page, _p in written:
+        (OUT / path.lstrip("/")).write_text(page)
+    # Pages and post images that stay out of git: everything only drafts use.
+    drafts = {path.lstrip("/") for path, _page, _w, p in pages if not is_approved(p)}
+    if not all(map(is_approved, POSTS)):
         drafts.add(ALL.lstrip("/"))
-    # Post images used only by drafts stay local too.
-    public_text = "".join(page for _path, page, _w, p in pages if is_pub(p))
+    public_text = "".join(page for _path, page, _w, p in pages if is_approved(p))
     for _path, page, _w, p in pages:
-        if not is_pub(p):
+        if not is_approved(p):
             for img in re.findall(r'src="/(assets/img/posts/[^"]+)"', page):
                 if f'"/{img}"' not in public_text:
                     drafts.add(img)
-    # Remove generated post pages that no longer belong anywhere (renamed or re-dated posts).
-    keep = {path.split("/")[-1] for path, *_ in pages} | {"index.html", HUB.split("/")[-1], ALL.split("/")[-1]}
+    # Remove post pages that don't belong in this build: drafts (production), renamed or re-dated posts.
+    keep = {path.split("/")[-1] for path, *_ in written} | {"index.html", HUB.split("/")[-1]}
+    if ALL_PUBLISHED:
+        keep.add(ALL.split("/")[-1])
     for old in posts_dir.glob("*.html"):
         if old.name not in keep:
             old.unlink()
-            print("removed", old.name)
-    (SITE / "writing.html").write_text(writing_page())
-    (SITE / HUB.lstrip("/")).write_text(series_page())
-    (SITE / ALL.lstrip("/")).write_text(all_page())
+            print("removed", old.relative_to(SITE))
+    (OUT / "writing.html").write_text(writing_page())
+    (OUT / HUB.lstrip("/")).write_text(series_page())
+    if ALL_PUBLISHED:
+        (OUT / ALL.lstrip("/")).write_text(all_page())
+    patch_projects()
+    (OUT / "feed.xml").write_text(feed())
+    exclude_drafts(drafts | {DEV_DIR.name + "/"})
+    if DEV:
+        print(f"dev build: {len(written)} posts ({sum(not is_approved(p) for *_, p in written)} drafts) in {OUT.relative_to(SITE)}/")
+        return
     (posts_dir / "index.html").write_text(redirect("/writing.html"))
     (SITE / "writing").mkdir(exist_ok=True)
     (SITE / "writing" / "index.html").write_text(redirect("/writing.html"))
     (SITE / "projects").mkdir(exist_ok=True)
     (SITE / "projects" / "index.html").write_text(redirect("/projects.html"))
-    patch_projects()
-    (SITE / "feed.xml").write_text(feed())
-    exclude_drafts(drafts)
-    print(f"built {len(pages)} posts: {len(pages) - len(drafts & {p.lstrip('/') for p, *_ in pages})} published; drafts kept local: {len(drafts)} files")
+    print(f"built {len(written)} approved posts; {len(pages) - len(written)} drafts left out (see --dev)")
 
 
 def publish(slug, date, undo=False):
@@ -569,23 +637,143 @@ def publish(slug, date, undo=False):
                 entry["date"] = date or _date.today().isoformat()
             MANIFEST_FILE.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
             print(f"{slug}: {entry['status']}, {entry['date']}. Run `build` next.")
+            post = next((p for p in POSTS + STANDALONE if p["slug"] == slug), None)
+            open_ = post and threads(post).summary()["open"]
+            if open_ and not undo:
+                print(f"note: {open_} review thread(s) still open on this post (writing.py review list {slug}).")
             return
     sys.exit(f"no post with slug {slug!r}")
+
+
+def set_fields(slug, pairs):
+    """Change metadata fields of one post in posts.json: FIELD=VALUE pairs, checked first, so
+    one bad value changes nothing. Run `build` afterwards."""
+    from datetime import date as _date
+    data = json.loads(MANIFEST_FILE.read_text())
+    found = [("series", e) for e in data["series"]["parts"]] + [("standalone", e) for e in data.get("standalone", [])]
+    match = [(kind, e) for kind, e in found if e["slug"] == slug]
+    if not match:
+        sys.exit(f"no post with slug {slug!r}")
+    kind, entry = match[0]
+    changes = {}
+    for pair in pairs:
+        key, sep, value = pair.partition("=")
+        if not sep:
+            sys.exit(f"{pair!r}: write FIELD=VALUE")
+        if key not in EDITABLE[kind]:
+            sys.exit(f"{key!r} can't be set on a {kind} post; fields: {', '.join(EDITABLE[kind])}")
+        value = value.strip()
+        if key == "date":
+            try:
+                _date.fromisoformat(value)
+            except ValueError:
+                sys.exit(f"date {value!r}: write YYYY-MM-DD")
+        elif key == "act":
+            if value not in data["series"]["acts"]:
+                sys.exit(f"act {value!r}: one of {', '.join(data['series']['acts'])}")
+            value = int(value)
+        elif key == "projects":
+            value = [name.strip() for name in value.split(",") if name.strip()]
+        elif key in ("title", "standfirst") and not value:
+            sys.exit(f"{key} can't be empty")
+        changes[key] = value
+    changed = {key: value for key, value in changes.items() if entry.get(key) != value}
+    if not changed:
+        print(f"{slug}: nothing changed")
+        return
+    entry.update(changed)
+    MANIFEST_FILE.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+    print(f"{slug}: set {', '.join(changed)}. Run `build` next.")
+    if "date" in changed and entry.get("status") == "published":
+        print(f"note: the URL is now {url(entry)}; once pushed, the old URL stops working.")
+
+
+def review(args):
+    """The `review` command: list, add, reply, resolve, reopen, migrate, check."""
+    by_slug = {p["slug"]: p for p in POSTS + STANDALONE}
+    if args.action in ("list", "check", "migrate") and not args.slug:
+        chosen = list(by_slug.values())
+    elif args.slug not in by_slug:
+        sys.exit(f"no post with slug {args.slug!r}")
+    else:
+        chosen = [by_slug[args.slug]]
+    try:
+        if args.action == "list":
+            out = []
+            for p in chosen:
+                for t in threads(p).data["threads"]:
+                    if args.all or t["status"] == "open":
+                        out.append(dict(slug=p["slug"], title=p["title"], **t))
+            if args.json:
+                print(json.dumps(out, indent=1, ensure_ascii=False))
+                return
+            for t in out:
+                last = t["messages"][-1]
+                print(f"{t['slug']} {t['id']} [{t['status']}] \u201c{t['quote'][:70]}\u201d")
+                for m in t["messages"]:
+                    print(f"    {m['author']} ({m['at']}): {m['text']}")
+                print(f"    -> waiting on {'the writer' if last['author'] == 'Vimacs' else 'Vimacs'}" if t["status"] == "open" else "")
+            print(f"{len(out)} thread(s)" + ("" if args.all else " open"))
+        elif args.action == "add":
+            if not (args.quote and args.text):
+                sys.exit("add needs --quote and --text")
+            print(f"{args.slug}: opened {threads(chosen[0]).add(args.quote, args.text, args.author)}")
+        elif args.action in ("reply", "resolve", "reopen"):
+            if not args.id:
+                sys.exit(f"{args.action} needs a thread id (t1, t2, ...)")
+            store = threads(chosen[0])
+            if args.action == "reply":
+                if not args.text:
+                    sys.exit("reply needs --text")
+                store.reply(args.id, args.text, args.author)
+            elif args.action == "resolve":
+                store.resolve(args.id, args.author, args.text)
+            else:
+                store.reopen(args.id, args.author)
+            print(f"{args.slug} {args.id}: {args.action} done")
+        elif args.action == "migrate":
+            for p in chosen:
+                made = threads(p).migrate(args.author)
+                if made:
+                    print(f"{p['slug']}: {len(made)} inline note(s) -> threads {', '.join(made)}")
+        elif args.action == "check":
+            bad = [f"{p['slug']}: {msg}" for p in chosen for msg in threads(p).check()]
+            print("\n".join(bad) or "threads ok")
+            if bad:
+                sys.exit(1)
+    except review_threads.ThreadError as error:
+        sys.exit(f"{args.slug}: {error}")
 
 
 def main():
     import argparse
     ap = argparse.ArgumentParser(description="Assemble the Writing pages: series parts, standalone posts, Writing, the hub, the feed.")
+    ap.add_argument("--dev", action="store_true", help="development build: every post, written to .dev-site/")
     sub = ap.add_subparsers(dest="cmd")
-    sub.add_parser("build", help="write every page (the default)")
+    bd = sub.add_parser("build", help="write the pages (the default)")
+    bd.add_argument("--dev", action="store_true", default=argparse.SUPPRESS, help="development build")
     ls = sub.add_parser("list", help="every post with its status, date, size and URL")
     ls.add_argument("--json", action="store_true", help="machine-readable output")
     pb = sub.add_parser("publish", help="mark a post published (or --undo: back to draft)")
     pb.add_argument("slug")
     pb.add_argument("--date", help="publication date, YYYY-MM-DD (default: today)")
     pb.add_argument("--undo", action="store_true")
+    st = sub.add_parser("set", help="edit a post's metadata: FIELD=VALUE ... (title, standfirst, date, ...)")
+    st.add_argument("slug")
+    st.add_argument("pairs", nargs="+", metavar="FIELD=VALUE")
+    rv = sub.add_parser("review", help="review threads on a post: list, add, reply, resolve, reopen, migrate, check")
+    rv.add_argument("action", choices=("list", "add", "reply", "resolve", "reopen", "migrate", "check"))
+    rv.add_argument("slug", nargs="?")
+    rv.add_argument("id", nargs="?", help="thread id, e.g. t3 (reply, resolve, reopen)")
+    rv.add_argument("--quote", help="add: the passage, as shown on the page (must occur once)")
+    rv.add_argument("--text", help="add/reply: the message; resolve: an optional closing note")
+    rv.add_argument("--as", dest="author", default="writer", help="who is writing (default: writer)")
+    rv.add_argument("--all", action="store_true", help="list: include resolved threads")
+    rv.add_argument("--json", action="store_true", help="list: machine-readable output")
     args = ap.parse_args()
-    if args.cmd == "list":
+    if args.cmd == "review":
+        review(args)
+    elif args.cmd == "list":
         data = rows()
         if args.json:
             print(json.dumps(data, indent=1, ensure_ascii=False))
@@ -596,6 +784,8 @@ def main():
             print(f"{sum(r['status'] == 'published' for r in data)} published, {sum(r['status'] != 'published' for r in data)} drafts")
     elif args.cmd == "publish":
         publish(args.slug, args.date, args.undo)
+    elif args.cmd == "set":
+        set_fields(args.slug, args.pairs)
     else:
         build()
 

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Writer dashboard | dev view</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <script src="/assets/js/theme.js"></script>
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <!-- The writer dashboard: served only by `scripts/preview.py --live --dev`, never published.
+       Every change is an edit of posts.json through `scripts/writing.py` (publish, set);
+       each post shows its open review threads, answered on the post page itself;
+       the production build, checks, commit and push stay the release step. -->
+  <style>
+    :root[data-theme='dark'] .wd { color-scheme: dark; }
+    .wd { max-width: 1100px; margin: 0 auto; padding: 40px 24px 120px; }
+    .wd-top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+    .wd h1 { font-size: clamp(2.2rem, 5vw, 3.2rem); margin: 0; }
+    .wd h2 { font-size: 1.6rem; margin: 48px 0 8px; }
+    .wd-top nav { display: flex; gap: 18px; font-size: 15px; }
+    .wd-top button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    .wd-lede { color: var(--muted); max-width: 70ch; margin: 18px 0 0; font-size: 15px; }
+    .wd-next { margin: 18px 0 0; padding: 12px 16px; background: var(--surface); font-size: 15px; }
+    .wd-next:empty { display: none; }
+    .wd-next code { font-size: 13px; }
+    .wd-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+    .wd-post { border-bottom: 1px solid var(--line); padding: 14px 0; }
+    .wd-row { display: grid; grid-template-columns: 70px 1fr auto; gap: 6px 18px; align-items: baseline; }
+    .wd-label { color: var(--muted); font-size: 13px; }
+    .wd-title { font: 500 1.25rem/1.3 var(--font-display); }
+    .wd-title a { color: var(--ink); text-decoration: none; }
+    .wd-title a:hover { color: var(--accent); text-decoration: underline; }
+    .wd-facts { grid-column: 2; color: var(--muted); font-size: 13px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+    .wd-actions { grid-column: 3; grid-row: 1 / span 2; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+    .wd-stage { padding: 1px 8px; background: var(--surface); color: var(--ink); font-size: 12px; white-space: nowrap; }
+    .wd-stage[data-stage='draft'] { background: var(--highlight); color: var(--highlight-ink); }
+    .wd-stage[data-stage='live'] { background: none; border: 1px solid var(--line); }
+    .wd button.wd-btn, .wd input, .wd textarea, .wd select { font: 500 14px/1.4 var(--font-body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); padding: 5px 10px; }
+    .wd button.wd-btn { cursor: pointer; color: var(--accent); }
+    .wd button.wd-btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+    .wd button.wd-btn:disabled { opacity: .6; cursor: progress; }
+    .wd input:focus-visible, .wd textarea:focus-visible, .wd select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .wd-form { display: none; grid-template-columns: 140px 1fr; gap: 10px 18px; margin: 16px 0 6px 88px; padding: 16px 0 0; border-top: 1px dashed var(--line); }
+    .wd-post.editing .wd-form { display: grid; }
+    .wd-form label { color: var(--muted); font-size: 14px; padding-top: 6px; }
+    .wd-form textarea { min-height: 4.2em; resize: vertical; width: 100%; box-sizing: border-box; }
+    .wd-form input[type='text'] { width: 100%; box-sizing: border-box; }
+    .wd-form .wd-hint { grid-column: 2; color: var(--muted); font-size: 13px; margin: -4px 0 0; }
+    .wd-form .wd-save { grid-column: 2; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .wd-msg { font-size: 13px; color: var(--muted); }
+    .wd-msg.error { color: var(--accent); font-weight: 600; }
+    @media (max-width: 720px) {
+      .wd-row { grid-template-columns: 1fr; }
+      .wd-facts, .wd-actions { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+      .wd-form { grid-template-columns: 1fr; margin-left: 0; }
+      .wd-form .wd-hint, .wd-form .wd-save { grid-column: 1; }
+    }
+  </style>
+</head>
+<body>
+<main class="wd" id="main-content">
+  <div class="wd-top">
+    <h1>Writer dashboard</h1>
+    <nav aria-label="Dashboard"><a href="/writing.html">Writing (dev view)</a><a href="/">Site</a><button type="button" id="theme">Dark theme</button></nav>
+  </div>
+  <p class="wd-lede">Every post, drafts included. Changes here edit <code>posts.json</code> only: the dev view
+    rebuilds at once, and nothing reaches the public site until the next release (production build, checks,
+    commit, push).</p>
+  <p class="wd-next" id="next" aria-live="polite"></p>
+  <div id="lists"><p class="wd-msg">Loading…</p></div>
+</main>
+<script>
+// The live reload would wipe a half-filled form: this page refreshes its own data instead,
+// after each change and whenever it comes back into view.
+window.devHoldReload = true;
+(() => {
+  const STAGES = {
+    draft: ['Draft', 'Only in the dev view.'],
+    approved: ['Approved', 'Marked published; the production build has not run yet.'],
+    built: ['Built', 'Production page written; not committed yet.'],
+    committed: ['Committed', 'Committed; not pushed yet.'],
+    live: ['Live', 'On origin/main as of the last fetch.'],
+  };
+  const LABELS = {
+    title: 'Title', standfirst: 'Standfirst', date: 'Date', topic: 'Topic', act: 'Act',
+    map_label: 'Map label', covers: 'This part covers', takeaway: 'You’ll come away with', projects: 'Projects',
+  };
+  const LONG = new Set(['standfirst', 'covers', 'takeaway']);
+  let state = null;
+  const open = new Set();                     // posts whose edit form stays open across refreshes
+  const make = (tag, props = {}, kids = []) => { const node = Object.assign(document.createElement(tag), props); node.append(...kids); return node; };
+
+  // Theme switch, the same saved setting as the site's.
+  const themeButton = document.getElementById('theme');
+  const paintTheme = () => { themeButton.textContent = document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme'; };
+  themeButton.onclick = () => {
+    const dark = document.documentElement.dataset.theme !== 'dark';
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    try { localStorage.setItem('yaqihou-theme', dark ? 'dark' : 'light'); } catch (_) {}
+    paintTheme();
+  };
+  paintTheme();
+
+  const post = async (path, body) => {
+    const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const result = await response.json().catch(() => ({ error: response.statusText }));
+    if (!response.ok) throw new Error(result.error || 'Failed');
+    return result.message;
+  };
+
+  const say = (node, text, error = false) => { node.textContent = text; node.className = 'wd-msg' + (error ? ' error' : ''); };
+
+  const field = (p, key) => {
+    const value = p.meta[key];
+    const id = `${p.slug}-${key}`;
+    let input;
+    if (LONG.has(key)) input = make('textarea', { id, value });
+    else if (key === 'date') input = make('input', { id, type: 'date', value, required: true });
+    else if (key === 'act') {
+      input = make('select', { id }, Object.entries(state.acts).map(([n, name]) => make('option', { value: n, textContent: `${n}. ${name}` })));
+      input.value = String(value);
+    } else input = make('input', { id, type: 'text', value: Array.isArray(value) ? value.join(', ') : value });
+    input.dataset.key = key;
+    input.dataset.original = input.value;
+    return [make('label', { htmlFor: id, textContent: LABELS[key] || key }), input];
+  };
+
+  const form = (p) => {
+    const box = make('div', { className: 'wd-form' });
+    Object.keys(p.meta).forEach((key) => {
+      box.append(...field(p, key));
+      if (key === 'date' && p.status === 'published') {
+        box.append(make('p', { className: 'wd-hint', textContent: p.stage === 'live'
+          ? 'The date is part of the URL: a new date moves the live post, and the old link stops working after the next push.'
+          : 'The date is part of the URL and is shown as the publication date.' }));
+      }
+      if (key === 'projects') box.append(make('p', { className: 'wd-hint', textContent: 'Comma-separated; must match names on the Projects page.' }));
+    });
+    const msg = make('span', { className: 'wd-msg' });
+    const save = make('button', { className: 'wd-btn primary', type: 'button', textContent: 'Save changes' });
+    const cancel = make('button', { className: 'wd-btn', type: 'button', textContent: 'Close' });
+    save.onclick = async () => {
+      const fields = {};
+      box.querySelectorAll('[data-key]').forEach((input) => { if (input.value !== input.dataset.original) fields[input.dataset.key] = input.value; });
+      if (!Object.keys(fields).length) return say(msg, 'Nothing changed.');
+      save.disabled = true;
+      try { say(msg, await post('/__dev/api/edit', { slug: p.slug, fields })); await refresh(); }
+      catch (error) { say(msg, error.message, true); }
+      finally { save.disabled = false; }
+    };
+    cancel.onclick = () => { open.delete(p.slug); render(); };
+    box.append(make('div', { className: 'wd-save' }, [save, cancel, msg]));
+    return box;
+  };
+
+  const actions = (p, msg) => {
+    const box = make('div', { className: 'wd-actions' });
+    const edit = make('button', { className: 'wd-btn', type: 'button', textContent: 'Edit details', ariaExpanded: String(open.has(p.slug)) });
+    edit.onclick = () => { open.has(p.slug) ? open.delete(p.slug) : open.add(p.slug); render(); };
+    box.append(edit);
+    if (p.status !== 'published') {
+      const when = make('input', { type: 'date', value: state.today, ariaLabel: `Publication date for ${p.title}` });
+      const go = make('button', { className: 'wd-btn primary', type: 'button', textContent: 'Publish' });
+      go.onclick = async () => {
+        go.disabled = true;
+        try { say(msg, await post('/__dev/api/publish', { slug: p.slug, date: when.value })); await refresh(); }
+        catch (error) { say(msg, error.message, true); go.disabled = false; }
+      };
+      box.append(when, go);
+    } else {
+      const back = make('button', { className: 'wd-btn', type: 'button', textContent: 'Back to draft' });
+      back.onclick = async () => {
+        if (!back.dataset.armed) {
+          back.dataset.armed = '1';
+          back.textContent = p.stage === 'live' ? 'Confirm: 404 after the next push' : 'Confirm back to draft';
+          return;
+        }
+        back.disabled = true;
+        try { say(msg, await post('/__dev/api/publish', { slug: p.slug, undo: true })); await refresh(); }
+        catch (error) { say(msg, error.message, true); back.disabled = false; }
+      };
+      box.append(back);
+    }
+    return box;
+  };
+
+  const stageChip = (key, text, title) => { const chip = make('span', { className: 'wd-stage', textContent: text, title }); chip.dataset.stage = key; return chip; };
+
+  const item = (p) => {
+    const [stage, explain] = STAGES[p.stage] || [p.stage, ''];
+    const msg = make('span', { className: 'wd-msg' });
+    const row = make('div', { className: 'wd-row' }, [
+      make('span', { className: 'wd-label', textContent: p.part ? `Part ${p.part}` : (p.meta.topic || 'Essay') }),
+      make('span', { className: 'wd-title' }, [make('a', { href: p.url, textContent: p.title })]),
+    ]);
+    row.append(actions(p, msg));
+    row.append(make('span', { className: 'wd-facts' }, [
+      stageChip(p.stage, stage, explain),
+      make('span', { textContent: p.date }),
+      make('span', { textContent: `${p.minutes} min · ${p.words.toLocaleString()} words` }),
+      make('span', { textContent: `${p.refs} refs · ${p.figures} fig` }),
+      ...(p.threads && p.threads.open ? [make('a', { href: `${p.url}#threads`, textContent:
+        `${p.threads.open} open thread${p.threads.open > 1 ? 's' : ''}${p.threads.for_vimacs ? ` · ${p.threads.for_vimacs} for you` : ''}` })] : []),
+      msg,
+    ]));
+    const li = make('li', { className: 'wd-post' + (open.has(p.slug) ? ' editing' : '') }, [row]);
+    if (open.has(p.slug)) li.append(form(p));
+    return li;
+  };
+
+  const render = () => {
+    const lists = document.getElementById('lists');
+    const parts = state.posts.filter((p) => p.kind === 'series');
+    const rest = state.posts.filter((p) => p.kind !== 'series');
+    lists.replaceChildren(
+      make('h2', { textContent: state.series }), make('ol', { className: 'wd-list' }, parts.map(item)),
+      make('h2', { textContent: 'Standalone posts' }), make('ol', { className: 'wd-list' }, rest.map(item)),
+    );
+    const waiting = state.posts.filter((p) => ['approved', 'built', 'committed'].includes(p.stage));
+    const next = document.getElementById('next');
+    next.replaceChildren();
+    if (waiting.length) {
+      next.append(`Waiting for the next release: ${waiting.map((p) => `“${p.title}” (${STAGES[p.stage][0].toLowerCase()})`).join(', ')}. `,
+        'Ask Claude to release them, or run ', make('code', { textContent: 'writing.py' }), ', the three checks, then commit and push.');
+    }
+  };
+
+  const refresh = async () => {
+    state = await fetch('/__dev/api/posts', { cache: 'no-store' }).then((r) => r.json());
+    if (state.error) throw new Error(state.error);
+    render();
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.querySelector('.editing')) refresh().catch(() => {}); });
+  refresh().catch((error) => { document.getElementById('lists').replaceChildren(make('p', { className: 'wd-msg error', textContent: error.message })); });
+})();
+</script>
+</body>
+</html>
