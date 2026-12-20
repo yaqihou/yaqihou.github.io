@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en" id="top" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flip the tmux | Yaqi Hou</title>
+  <meta name="description" content="My coding agents needed to talk to each other across projects. Instead of moving them into a new app, I kept tmux, the 2007 tool they already lived in, and flipped it.">
+  <meta name="author" content="Yaqi Hou">
+  <meta name="theme-color" content="#f8f7fb">
+  <meta property="og:title" content="Flip the tmux | Yaqi Hou">
+  <meta property="og:description" content="My coding agents needed to talk to each other across projects. Instead of moving them into a new app, I kept tmux, the 2007 tool they already lived in, and flipped it.">
+  <meta property="og:type" content="article">
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <link rel="alternate" type="application/atom+xml" title="Yaqi Hou: Writing" href="/feed.xml">
+  <script src="/assets/js/theme.js"></script>
+  <link rel="preload" href="/assets/fonts/afacad-0.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/navigation.js" defer></script>
+
+  <script data-goatcounter="https://yaqihou.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body class="post-page">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="wordmark" href="/" aria-label="Yaqi Hou, home">yh<span aria-hidden="true">.</span></a>
+    <nav id="site-nav" class="site-nav" aria-label="Main navigation"><a href="/">Home</a>
+<a href="/professional.html">Work</a>
+<a href="/research.html">Research</a>
+<a href="/publications.html">Publications</a>
+<a href="/writing.html" aria-current="page">Writing</a>
+<a href="/projects.html">Projects</a>
+<a href="/aboutme.html">About</a></nav>
+    <div class="header-actions">
+      <button class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" hidden><span class="moon-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.1A8 8 0 0 1 9.9 4 8 8 0 1 0 20 14.1Z"/></svg></span><span class="sun-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></span><span class="theme-label">Dark</span></button>
+      <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="site-nav" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><span>Menu</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main-content" class="detail-page">
+  <header class="page-heading post-heading">
+    <p class="post-kicker"><a href="/writing.html">Writing</a> · Tools</p>
+    <h1 id="post-title">Flip the tmux</h1>
+    <p class="post-standfirst">My coding agents needed to talk to each other across projects. Instead of moving them into a new app, I kept tmux, the 2007 tool they already lived in, and flipped it.</p>
+    <p class="post-meta"><time datetime="2026-12-20">20 December 2026</time> · 14 min read</p>
+  </header>
+  <div class="reading-layout"><aside class="contents"><nav aria-label="On this page"><p>On this page</p><ul><li><a href="#in-short">In short</a></li><li><a href="#switchboard">I was the switchboard</a></li><li><a href="#doorbell">Receiving is the hard part, not sending</a></li><li><a href="#messages">Three kinds of message are enough, for now</a></li><li><a href="#deliver">Never ring while someone is talking</a></li><li><a href="#layers">The code's dependencies decide who may talk</a></li><li><a href="#trust">A peer's request is work, not an order</a></li><li><a href="#flip">Nothing in tmux was replaced</a></li><li><a href="#handoff">The old handoff, with me out of the middle</a></li><li><a href="#desk">A desk beside me, not a manager above the teams</a></li><li><a href="#exchange">One exchange sees everything</a></li><li><a href="#limits">Where it breaks</a></li><li><a href="#beyond">Beyond this project</a></li><li><a href="#references">References</a></li><li><a href="#alternatives">Appendix: why not move into a new build</a></li></ul></nav><nav class="series-nav" aria-label="More writing"><a href="/writing.html">All writing</a></nav></aside><article class="prose post-body">
+<section id="in-short"><h2>In short</h2>
+<ul>
+<li>We flipped tmux into a multi-agent orchestrator that works across harnesses: Claude Code and Codex sessions in different projects message each other without leaving the tmux I already use.</li>
+<li>ABX, the part we added, is small: one daemon, an MCP shim in each agent, and three kinds of message (request, reply and notice).</li>
+<li>Receiving was the hard part, not sending. Nothing in MCP wakes an idle session, so each harness needed its own way in.</li>
+<li>ABX is both the channel and the record. Every message passes through it, so the log could later show how projects actually depend on each other.</li>
+<li>Across projects, who may talk follows the code's dependencies; a session's role only guides. A desk, the folder I work from, may talk with every project.</li>
+</ul>
+</section>
+<section id="switchboard"><h2>I was the switchboard</h2>
+<p>I was born after the golden age of personal computers, when people sat in dark rooms before slightly curved CRT screens full of dancing letters, with the crackle of static in the air. I'm too young to be old school, and I love terminals anyway.</p>
+<p>In my coding setup today, I put each project into its own tmux session, and my agent sessions, mostly Claude Code and sometimes Codex, sit in its windows. When a session working on a web app needed a change in the local service the app calls, I opened a window in the service's tmux session, named it <code>handoff-x</code>, started an agent there and told each side about the other. Between two Claude Code sessions, I could ask them to use Claude Code's own messaging, <code>SendMessage</code>.<sup class="cite"><a href="#ref-1" aria-label="Reference 1">1</a></sup> Across harnesses, I carried the messages: copy, switch, paste, or have one agent save the request as a file in the other project for its agent to read. Every so often I looked back to see whether anyone was waiting on me. I was the courier, the switchboard and the doorbell.</p>
+<p>The usual advice is to move. Agent IDEs, desktop orchestrators and new terminals that own your agents are built for this, and they are good tools. I hesitate, for three reasons:</p>
+<ol>
+<li>Years of settings, preferences and muscle memory are hard to give up.</li>
+<li>A tmux session lives on the machine, so I can SSH in from wherever I am and pick up where I left off.</li>
+<li>As I said, I love the terminal.</li>
+</ol>
+<p>And the old tool isn't the problem. Tmux first shipped in 2007,<sup class="cite"><a href="#ref-2" aria-label="Reference 2">2</a></sup> long before anyone ran a coding agent in it, and what it was built to do it still does well. What it lacks is a way for the agents inside it to reach each other. So we flipped it, the way you flip a house: keep the structure, and add what is missing.</p>
+<p>That is how <a href="https://github.com/yaqihou/abx">ABX</a>, short for Agent Bridge Exchange, came about. My agent sessions, across some twenty projects and two harnesses, now message each other, wait for each other politely and stay inside the tmux I already use. This post was briefed that way: an agent in the ABX repository started a helper session in my website's tmux session and sent it a handoff file. <a href="#fig-1">Figure 1</a> shows the same handoff, before and after.</p>
+<figure class="post-figure" id="fig-1">
+<svg class="diagram diagram-wide" viewBox="0 0 760 450" role="img" aria-labelledby="ft-hero-w-t ft-hero-w-d">
+<title id="ft-hero-w-t">The same tmux, before and after the flip</title>
+<desc id="ft-hero-w-d">Two rows. Before: a web app's tmux session holds an agent pane named sprint-x; the local service's tmux session holds an agent pane named handoff-x. I sit between them, copying text from one pane to the other and back. After: the same two tmux sessions and panes, but ABX sits between them. A request travels from app/sprint-x through ABX to api/handoff-x, and the reply comes back the same way. Each agent pane shows its status: sprint-x is working, handoff-x is idle. I watch from the side and get notices.</desc>
+<defs><marker id="ft-arrow-hero-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="small" x="20" y="24">before</text>
+<rect class="zone" x="20" y="38" width="250" height="112"/>
+<text class="small" x="32" y="58">tmux session: app</text>
+<rect class="zone" x="490" y="38" width="250" height="112"/>
+<text class="small" x="502" y="58">tmux session: api</text>
+<rect class="box" x="34" y="72" width="104" height="62"/>
+<text x="46" y="97">vim</text>
+<text class="small" x="46" y="117">editor</text>
+<rect class="box" x="152" y="72" width="104" height="62"/>
+<text x="164" y="97">sprint-x</text>
+<text class="small" x="164" y="117">agent</text>
+<rect class="box" x="504" y="72" width="104" height="62"/>
+<text x="516" y="97">handoff-x</text>
+<text class="small" x="516" y="117">agent</text>
+<rect class="box" x="622" y="72" width="104" height="62"/>
+<text x="634" y="97">dev</text>
+<text class="small" x="634" y="117">agent</text>
+<rect class="box" x="300" y="68" width="160" height="56"/>
+<text x="380" y="93" text-anchor="middle">me</text>
+<text class="small" x="380" y="112" text-anchor="middle">copy, switch, paste</text>
+<line class="wire-soft" x1="258" y1="96" x2="298" y2="96" marker-start="url(#ft-arrow-hero-w)" marker-end="url(#ft-arrow-hero-w)"/>
+<line class="wire-soft" x1="462" y1="96" x2="502" y2="96" marker-start="url(#ft-arrow-hero-w)" marker-end="url(#ft-arrow-hero-w)"/>
+<text class="small" x="20" y="244">after</text>
+<rect class="zone" x="20" y="258" width="250" height="112"/>
+<text class="small" x="32" y="278">tmux session: app</text>
+<rect class="zone" x="490" y="258" width="250" height="112"/>
+<text class="small" x="502" y="278">tmux session: api</text>
+<rect class="box" x="34" y="292" width="104" height="62"/>
+<text x="46" y="317">vim</text>
+<text class="small" x="46" y="337">editor</text>
+<rect class="box" x="152" y="292" width="104" height="62"/>
+<text x="164" y="317">sprint-x</text>
+<circle class="dot" cx="169" cy="333" r="4.5"/>
+<text class="small" x="180" y="337">working</text>
+<rect class="box" x="504" y="292" width="104" height="62"/>
+<text x="516" y="317">handoff-x</text>
+<circle class="dot-muted" cx="521" cy="333" r="4.5"/>
+<text class="small" x="532" y="337">idle</text>
+<rect class="box" x="622" y="292" width="104" height="62"/>
+<text x="634" y="317">dev</text>
+<circle class="dot-muted" cx="639" cy="333" r="4.5"/>
+<text class="small" x="650" y="337">idle</text>
+<rect class="box-accent" x="300" y="280" width="160" height="76"/>
+<text x="380" y="306" text-anchor="middle">ABX</text>
+<text class="small" x="380" y="326" text-anchor="middle">one daemon,</text>
+<text class="small" x="380" y="343" text-anchor="middle">a shim in each agent</text>
+<line class="wire" x1="256" y1="306" x2="300" y2="306"/>
+<line class="wire" x1="460" y1="306" x2="502" y2="306" marker-end="url(#ft-arrow-hero-w)"/>
+<line class="wire-soft" x1="504" y1="326" x2="460" y2="326"/>
+<line class="wire-soft" x1="300" y1="326" x2="258" y2="326" marker-end="url(#ft-arrow-hero-w)"/>
+<text class="small halo" x="278" y="298" text-anchor="middle">request</text>
+<text class="small halo" x="482" y="344" text-anchor="middle">reply</text>
+<rect class="box" x="300" y="406" width="160" height="44"/>
+<text x="380" y="433" text-anchor="middle">me: watch, decide</text>
+<line class="wire-soft" x1="380" y1="356" x2="380" y2="404" marker-end="url(#ft-arrow-hero-w)"/>
+<text class="small" x="392" y="384">status, notices</text>
+<line class="rule" x1="20" y1="210" x2="740" y2="210"/>
+</svg>
+<svg class="diagram diagram-tall" viewBox="0 0 440 860" role="img" aria-labelledby="ft-hero-t-t ft-hero-t-d">
+<title id="ft-hero-t-t">The same tmux, before and after the flip</title>
+<desc id="ft-hero-t-d">Two rows. Before: a web app's tmux session holds an agent pane named sprint-x; the local service's tmux session holds an agent pane named handoff-x. I sit between them, copying text from one pane to the other and back. After: the same two tmux sessions and panes, but ABX sits between them. A request travels from app/sprint-x through ABX to api/handoff-x, and the reply comes back the same way. Each agent pane shows its status: sprint-x is working, handoff-x is idle. I watch from the side and get notices.</desc>
+<defs><marker id="ft-arrow-hero-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="small" x="20" y="22">before</text>
+<rect class="zone" x="20" y="34" width="400" height="100"/>
+<text class="small" x="32" y="54">tmux session: app</text>
+<rect class="box" x="34" y="62" width="180" height="60"/>
+<text x="46" y="87">vim</text>
+<text class="small" x="46" y="107">editor</text>
+<rect class="box" x="226" y="62" width="180" height="60"/>
+<text x="238" y="87">sprint-x</text>
+<text class="small" x="238" y="107">agent</text>
+<rect class="zone" x="20" y="236" width="400" height="100"/>
+<text class="small" x="32" y="256">tmux session: api</text>
+<rect class="box" x="34" y="264" width="180" height="60"/>
+<text x="46" y="289">dev</text>
+<text class="small" x="46" y="309">agent</text>
+<rect class="box" x="226" y="264" width="180" height="60"/>
+<text x="238" y="289">handoff-x</text>
+<text class="small" x="238" y="309">agent</text>
+<rect class="box" x="140" y="158" width="160" height="50"/>
+<text x="220" y="180" text-anchor="middle">me</text>
+<text class="small" x="220" y="198" text-anchor="middle">copy, switch, paste</text>
+<line class="wire-soft" x1="316" y1="124" x2="316" y2="156" marker-start="url(#ft-arrow-hero-t)" marker-end="url(#ft-arrow-hero-t)"/>
+<line class="wire-soft" x1="316" y1="210" x2="316" y2="262" marker-start="url(#ft-arrow-hero-t)" marker-end="url(#ft-arrow-hero-t)"/>
+<line class="rule" x1="20" y1="370" x2="420" y2="370"/>
+<text class="small" x="20" y="398">after</text>
+<rect class="zone" x="20" y="410" width="400" height="100"/>
+<text class="small" x="32" y="430">tmux session: app</text>
+<rect class="box" x="34" y="438" width="180" height="60"/>
+<text x="46" y="463">vim</text>
+<text class="small" x="46" y="483">editor</text>
+<rect class="box" x="226" y="438" width="180" height="60"/>
+<text x="238" y="463">sprint-x</text>
+<circle class="dot" cx="243" cy="479" r="4.5"/>
+<text class="small" x="254" y="483">working</text>
+<rect class="zone" x="20" y="640" width="400" height="100"/>
+<text class="small" x="32" y="660">tmux session: api</text>
+<rect class="box" x="34" y="668" width="180" height="60"/>
+<text x="46" y="693">dev</text>
+<circle class="dot-muted" cx="51" cy="709" r="4.5"/>
+<text class="small" x="62" y="713">idle</text>
+<rect class="box" x="226" y="668" width="180" height="60"/>
+<text x="238" y="693">handoff-x</text>
+<circle class="dot-muted" cx="243" cy="709" r="4.5"/>
+<text class="small" x="254" y="713">idle</text>
+<rect class="box-accent" x="20" y="538" width="400" height="72"/>
+<text x="36" y="564">ABX</text>
+<text class="small" x="36" y="584">one daemon,</text>
+<text class="small" x="36" y="600">a shim in each agent</text>
+<line class="wire" x1="300" y1="500" x2="300" y2="666" marker-end="url(#ft-arrow-hero-t)"/>
+<line class="wire-soft" x1="340" y1="666" x2="340" y2="500" marker-end="url(#ft-arrow-hero-t)"/>
+<text class="small" x="290" y="528" text-anchor="end">request</text>
+<text class="small" x="350" y="528">reply</text>
+<rect class="box" x="120" y="790" width="200" height="44"/>
+<text x="220" y="817" text-anchor="middle">me: watch, decide</text>
+<text class="small" x="220" y="772" text-anchor="middle">status and notices come from ABX</text>
+</svg>
+<figcaption>Figure 1. The same tmux before and after. Before, I carried every message between the panes. After, a request and its reply travel through ABX, each agent pane shows whether it is busy, and I only watch and decide.</figcaption>
+</figure>
+</section>
+<section id="doorbell"><h2>Receiving is the hard part, not sending</h2>
+<p>My first plan was a single MCP server that every harness would install. Sending fits MCP well: an agent calls a tool, and the message is out. Receiving doesn't. In MCP the host decides when the model calls a tool; a server can send notifications, ask the user a question or request a completion from the host's model, but nothing in the protocol lets it start a turn in the session.<sup class="cite"><a href="#ref-3" aria-label="Reference 3">3</a></sup> An agent that has finished its turn and sits waiting for me will never ask for its mail, and the server can't see whether a session is busy at all.</p>
+<p>So each harness needed its own doorbell, and the design became a broker, a small front end in each session and an adapter for each harness. The doorbells, strongest first:</p>
+<ul>
+<li><strong>Claude Code channels</strong> let an MCP server push an event into a running session, which wakes it even when it is idle.<sup class="cite"><a href="#ref-4" aria-label="Reference 4">4</a></sup> They are a research preview, behind a development flag.</li>
+<li><strong>Claude Code's <code>Stop</code> hook</strong> hands the mail over when a turn ends.</li>
+<li><strong>A tmux nudge</strong> works for everything else, Codex included: one fixed line typed into the pane, “You have 1 new message from peer session app/sprint-x. Call the abx_inbox tool to read and handle it.” Never the message itself.</li>
+</ul>
+</section>
+<section id="messages"><h2>Three kinds of message are enough, for now</h2>
+<p>Every session has an address, <code>project/name</code>, such as <code>api/handoff-x</code>; the name is the tmux window's name, and I am <code>human</code>. A message is kept light on purpose: a subject, a short body of at most 8 KB, and references to files or commits for anything longer. It comes in three kinds:</p>
+<ul>
+<li><strong>Request</strong>: asks for something and expects an answer. It opens a thread. Marked blocking, it also tells ABX that the sender will wait for the reply.</li>
+<li><strong>Reply</strong>: answers in a thread. A session may reply only in a thread it was addressed in, and the reply needs no address: it goes back to whoever wrote.</li>
+<li><strong>Notice</strong>: one way, with no reply expected and none accepted. Sent to <code>app/*</code>, one notice reaches every live session of a project, which is how a service tells the apps that call it that its API changed.</li>
+</ul>
+<p>Messages to and from me use the same kinds: any session can always write to <code>human</code>, and its message shows up in tmux's status line. A message goes from queued to notified, when it is pushed or nudged, to read, when the session takes it from its inbox. Delivery is at least once: an unread message stays in the inbox and the nudge is retried, until it expires after a day.</p>
+</section>
+<section id="deliver"><h2>Never ring while someone is talking</h2>
+<p>A message should arrive when the session can take it, not when the sender has it ready. The low-tech version, <code>tmux send-keys</code> straight into another agent's pane, works with any agent, but it types into the middle of a turn and leaves no reply address. ABX keeps three states for each session: working, idle, and blocked, which means waiting on me at a permission prompt or a question. <strong>Blocked counts as busy.</strong> A message piled onto a permission prompt is just more for me to scroll past.</p>
+<p>The status comes from two sources. Hooks give the sharp edges: a turn started, a turn ended. Screen rules read each pane every second or two, so a missed hook can't leave a stale status. The rules are adapted from herdr's,<sup class="cite"><a href="#ref-5" aria-label="Reference 5">5</a></sup> with credit: “esc to interrupt” on screen means working, “do you want to proceed?” means blocked.</p>
+<p>The sender never waits either. <code>abx_send</code> returns at once with the recipient's state, such as “working, since 3m”, and the reply comes back through the same engine in the other direction. Right before a nudge, ABX reads the screen once more: if the session isn't idle, or the input line has text in it, it tries again later. It never types over what I am writing. <a href="#fig-2">Figure 2</a> shows the whole order of checks.</p>
+<figure class="post-figure" id="fig-2">
+<svg class="diagram diagram-wide" viewBox="0 0 760 432" role="img" aria-labelledby="ft-deliver-w-t ft-deliver-w-d">
+<title id="ft-deliver-w-t">How a message reaches a session</title>
+<desc id="ft-deliver-w-d">A ladder of five questions, asked in order for each queued message. Is it allowed by the project graph? If not, the send is refused with the reason. Is the session gone? Then the message is held and the sender told. Can it take a push? Then it is pushed now through a Claude Code channel. Is it waiting on me, at a permission prompt or a question? Then it is held. Is it idle with an empty input line? Then one fixed line is typed into its pane, telling it to call abx_inbox. Otherwise, when it is working or has text in its input line, the message is held and tried again once it is idle with an empty line.</desc>
+<defs><marker id="ft-arrow-deliver-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="small" x="20" y="20">for each queued message, in order</text>
+<rect class="box" x="20" y="32" width="300" height="44"/>
+<text x="32" y="59.0">Allowed by the graph?</text>
+<line class="wire" x1="320" y1="54.0" x2="390" y2="54.0" marker-end="url(#ft-arrow-deliver-w)"/>
+<text class="small" x="360.0" y="47.0" text-anchor="middle">no</text>
+<text x="400" y="59.0">refused when sent, with the reason</text>
+<line class="wire-soft" x1="50" y1="76" x2="50" y2="96" marker-end="url(#ft-arrow-deliver-w)"/>
+<text class="small" x="60" y="91.0">yes</text>
+<rect class="box" x="20" y="98" width="300" height="44"/>
+<text x="32" y="125.0">Is the session gone?</text>
+<line class="wire" x1="320" y1="120.0" x2="390" y2="120.0" marker-end="url(#ft-arrow-deliver-w)"/>
+<text class="small" x="360.0" y="113.0" text-anchor="middle">yes</text>
+<text x="400" y="125.0">held; the sender is told</text>
+<line class="wire-soft" x1="50" y1="142" x2="50" y2="162" marker-end="url(#ft-arrow-deliver-w)"/>
+<text class="small" x="60" y="157.0">no</text>
+<rect class="box" x="20" y="164" width="300" height="44"/>
+<text x="32" y="191.0">Can it take a push?</text>
+<line class="wire" x1="320" y1="186.0" x2="390" y2="186.0" marker-end="url(#ft-arrow-deliver-w)"/>
+<text class="small" x="360.0" y="179.0" text-anchor="middle">yes</text>
+<text x="400" y="191.0">pushed now (Claude Code channel)</text>
+<line class="wire-soft" x1="50" y1="208" x2="50" y2="228" marker-end="url(#ft-arrow-deliver-w)"/>
+<text class="small" x="60" y="223.0">no</text>
+<rect class="box" x="20" y="230" width="300" height="44"/>
+<text x="32" y="257.0">Is it waiting on me?</text>
+<line class="wire" x1="320" y1="252.0" x2="390" y2="252.0" marker-end="url(#ft-arrow-deliver-w)"/>
+<text class="small" x="360.0" y="245.0" text-anchor="middle">yes</text>
+<text x="400" y="257.0">held: “waiting on its human”</text>
+<line class="wire-soft" x1="50" y1="274" x2="50" y2="294" marker-end="url(#ft-arrow-deliver-w)"/>
+<text class="small" x="60" y="289.0">no</text>
+<rect class="box" x="20" y="296" width="300" height="44"/>
+<text x="32" y="323.0">Idle, input line empty?</text>
+<line class="wire" x1="320" y1="318.0" x2="390" y2="318.0" marker-end="url(#ft-arrow-deliver-w)"/>
+<text class="small" x="360.0" y="311.0" text-anchor="middle">yes</text>
+<text x="400" y="323.0">one fixed line typed: “call abx_inbox”</text>
+<line class="wire-soft" x1="50" y1="340" x2="50" y2="360" marker-end="url(#ft-arrow-deliver-w)"/>
+<text class="small" x="60" y="355.0">no</text>
+<rect class="box-accent" x="20" y="362" width="300" height="44"/>
+<text x="32" y="389.0">Otherwise</text>
+<line class="wire" x1="320" y1="384.0" x2="390" y2="384.0" marker-end="url(#ft-arrow-deliver-w)"/>
+<text x="400" y="380.0">held; tried again once it is idle</text>
+<text class="small" x="400" y="400.0">(working, or text in the input line)</text>
+</svg>
+<svg class="diagram diagram-tall" viewBox="0 0 440 538" role="img" aria-labelledby="ft-deliver-t-t ft-deliver-t-d">
+<title id="ft-deliver-t-t">How a message reaches a session</title>
+<desc id="ft-deliver-t-d">A ladder of five questions, asked in order for each queued message. Is it allowed by the project graph? If not, the send is refused with the reason. Is the session gone? Then the message is held and the sender told. Can it take a push? Then it is pushed now through a Claude Code channel. Is it waiting on me, at a permission prompt or a question? Then it is held. Is it idle with an empty input line? Then one fixed line is typed into its pane, telling it to call abx_inbox. Otherwise, when it is working or has text in its input line, the message is held and tried again once it is idle with an empty line.</desc>
+<defs><marker id="ft-arrow-deliver-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="small" x="20" y="20">for each queued message, in order</text>
+<rect class="box" x="20" y="32" width="212" height="60"/>
+<text x="32" y="67.0">Allowed by the graph?</text>
+<line class="wire" x1="232" y1="62.0" x2="264" y2="62.0" marker-end="url(#ft-arrow-deliver-t)"/>
+<text class="small" x="253.0" y="55.0" text-anchor="middle">no</text>
+<text class="small" x="274" y="59.0">refused when sent,</text>
+<text class="small" x="274" y="76.0">with the reason</text>
+<line class="wire-soft" x1="50" y1="92" x2="50" y2="114" marker-end="url(#ft-arrow-deliver-t)"/>
+<text class="small" x="60" y="108.0">yes</text>
+<rect class="box" x="20" y="116" width="212" height="60"/>
+<text x="32" y="151.0">Is the session gone?</text>
+<line class="wire" x1="232" y1="146.0" x2="264" y2="146.0" marker-end="url(#ft-arrow-deliver-t)"/>
+<text class="small" x="253.0" y="139.0" text-anchor="middle">yes</text>
+<text class="small" x="274" y="143.0">held; the sender</text>
+<text class="small" x="274" y="160.0">is told</text>
+<line class="wire-soft" x1="50" y1="176" x2="50" y2="198" marker-end="url(#ft-arrow-deliver-t)"/>
+<text class="small" x="60" y="192.0">no</text>
+<rect class="box" x="20" y="200" width="212" height="60"/>
+<text x="32" y="235.0">Can it take a push?</text>
+<line class="wire" x1="232" y1="230.0" x2="264" y2="230.0" marker-end="url(#ft-arrow-deliver-t)"/>
+<text class="small" x="253.0" y="223.0" text-anchor="middle">yes</text>
+<text class="small" x="274" y="227.0">pushed now (Claude</text>
+<text class="small" x="274" y="244.0">Code channel)</text>
+<line class="wire-soft" x1="50" y1="260" x2="50" y2="282" marker-end="url(#ft-arrow-deliver-t)"/>
+<text class="small" x="60" y="276.0">no</text>
+<rect class="box" x="20" y="284" width="212" height="60"/>
+<text x="32" y="319.0">Is it waiting on me?</text>
+<line class="wire" x1="232" y1="314.0" x2="264" y2="314.0" marker-end="url(#ft-arrow-deliver-t)"/>
+<text class="small" x="253.0" y="307.0" text-anchor="middle">yes</text>
+<text class="small" x="274" y="311.0">held: “waiting on</text>
+<text class="small" x="274" y="328.0">its human”</text>
+<line class="wire-soft" x1="50" y1="344" x2="50" y2="366" marker-end="url(#ft-arrow-deliver-t)"/>
+<text class="small" x="60" y="360.0">no</text>
+<rect class="box" x="20" y="368" width="212" height="60"/>
+<text x="32" y="403.0">Idle, input line empty?</text>
+<line class="wire" x1="232" y1="398.0" x2="264" y2="398.0" marker-end="url(#ft-arrow-deliver-t)"/>
+<text class="small" x="253.0" y="391.0" text-anchor="middle">yes</text>
+<text class="small" x="274" y="395.0">one fixed line</text>
+<text class="small" x="274" y="412.0">typed: “call abx_inbox”</text>
+<line class="wire-soft" x1="50" y1="428" x2="50" y2="450" marker-end="url(#ft-arrow-deliver-t)"/>
+<text class="small" x="60" y="444.0">no</text>
+<rect class="box-accent" x="20" y="452" width="212" height="60"/>
+<text x="32" y="487.0">Otherwise</text>
+<line class="wire" x1="232" y1="482.0" x2="264" y2="482.0" marker-end="url(#ft-arrow-deliver-t)"/>
+<text class="small" x="274" y="479.0">held; tried again once</text>
+<text class="small" x="274" y="496.0">idle with an empty line</text>
+</svg>
+<figcaption>Figure 2. The questions ABX asks before it delivers. Only one step ever types into a pane, and only into an idle one with an empty input line.</figcaption>
+</figure>
+<p>Where a native wire is better, ABX stays out of the way. Between two Claude Code sessions, Claude Code's own <code>SendMessage</code> already delivers into idle sessions without typing anything. ABX keeps it as the transport, checks each one against the project map in a hook and records it, so the monitor sees all the traffic. ABX's own transport is for mixed pairs, threads, and waiting on a reply.</p>
+</section>
+<section id="layers"><h2>The code's dependencies decide who may talk</h2>
+<p>The one restriction ABX adds is on who may talk to whom, in two layers: a dependency graph between projects, and roles for sessions.</p>
+<p>Across projects, messages follow direct dependencies, in both directions. The web app's session may ask the service it calls, and the service may send one notice to every live session of the app when its API changes. Two apps that share a service may not talk to each other, and nothing reaches two steps away. This layer is checked on every send.</p>
+<p>Inside a project, every session may message every other. A session's role, such as “reviewer”, says where its results go, not who may ask it a question; roles, current focus and flows guide, but never block. <a href="#fig-3">Figure 3</a> shows both layers.</p>
+<figure class="post-figure" id="fig-3">
+<svg class="diagram diagram-wide" viewBox="0 0 760 330" role="img" aria-labelledby="ft-layers-w-t ft-layers-w-d">
+<title id="ft-layers-w-t">Two layers: who may talk, and how a team works</title>
+<desc id="ft-layers-w-d">Left, layer one, projects: shared is upstream of api; api is upstream of app and of admin. Sessions talk across an arrow in both directions. app and admin share an upstream but have no arrow, so they may not talk; app cannot reach shared, two steps away. This layer is enforced. Right, layer two, inside app: three sessions, arch, w1 and w2. w1 and w2 send their results to arch, the reviewer; w1 and w2 may still talk to each other directly. This layer only guides.</desc>
+<defs><marker id="ft-arrow-layers-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="small" x="20" y="22">1 · projects: who may talk (enforced)</text>
+<rect class="box" x="56" y="44" width="100" height="40"/>
+<text x="106" y="69" text-anchor="middle">shared</text>
+<rect class="box" x="56" y="134" width="100" height="40"/>
+<text x="106" y="159" text-anchor="middle">api</text>
+<rect class="box-accent" x="36" y="240" width="100" height="40"/>
+<text x="86" y="265" text-anchor="middle">app</text>
+<rect class="box" x="266" y="240" width="100" height="40"/>
+<text x="316" y="265" text-anchor="middle">admin</text>
+<line class="wire" x1="106" y1="84" x2="106" y2="132" marker-end="url(#ft-arrow-layers-w)"/>
+<line class="wire" x1="96" y1="174" x2="88" y2="238" marker-end="url(#ft-arrow-layers-w)"/>
+<line class="wire" x1="136" y1="174" x2="286" y2="238" marker-end="url(#ft-arrow-layers-w)"/>
+<text class="small" x="120" y="112">upstream to downstream</text>
+<line class="wire-soft" x1="136" y1="260" x2="266" y2="260"/>
+<line class="wire" x1="193" y1="250" x2="209" y2="270"/>
+<line class="wire" x1="209" y1="250" x2="193" y2="270"/>
+<text class="small" x="201" y="300" text-anchor="middle">no edge, no talk</text>
+<path class="wire-soft" d="M42,240 C16,170 16,110 54,70"/>
+<line class="wire" x1="19" y1="150" x2="35" y2="166"/>
+<line class="wire" x1="35" y1="150" x2="19" y2="166"/>
+<line class="rule" x1="400" y1="20" x2="400" y2="310"/>
+<text class="small" x="430" y="22">2 · inside app: how the team works (guides)</text>
+<rect class="zone" x="430" y="34" width="310" height="266"/>
+<rect class="box" x="530" y="60" width="110" height="50"/>
+<text x="585" y="82" text-anchor="middle">arch</text>
+<text class="small" x="585" y="100" text-anchor="middle">reviewer</text>
+<rect class="box" x="450" y="214" width="110" height="50"/>
+<text x="505" y="236" text-anchor="middle">w1</text>
+<text class="small" x="505" y="254" text-anchor="middle">implementer</text>
+<rect class="box" x="610" y="214" width="110" height="50"/>
+<text x="665" y="236" text-anchor="middle">w2</text>
+<text class="small" x="665" y="254" text-anchor="middle">implementer</text>
+<line class="wire" x1="510" y1="212" x2="560" y2="112" marker-end="url(#ft-arrow-layers-w)"/>
+<line class="wire" x1="660" y1="212" x2="610" y2="112" marker-end="url(#ft-arrow-layers-w)"/>
+<text class="small" x="585" y="170" text-anchor="middle">reports to</text>
+<line class="wire-soft" x1="562" y1="246" x2="608" y2="246" marker-start="url(#ft-arrow-layers-w)" marker-end="url(#ft-arrow-layers-w)"/>
+<text class="small" x="585" y="290" text-anchor="middle">may still ask</text>
+</svg>
+<svg class="diagram diagram-tall" viewBox="0 0 440 640" role="img" aria-labelledby="ft-layers-t-t ft-layers-t-d">
+<title id="ft-layers-t-t">Two layers: who may talk, and how a team works</title>
+<desc id="ft-layers-t-d">Left, layer one, projects: shared is upstream of api; api is upstream of app and of admin. Sessions talk across an arrow in both directions. app and admin share an upstream but have no arrow, so they may not talk; app cannot reach shared, two steps away. This layer is enforced. Right, layer two, inside app: three sessions, arch, w1 and w2. w1 and w2 send their results to arch, the reviewer; w1 and w2 may still talk to each other directly. This layer only guides.</desc>
+<defs><marker id="ft-arrow-layers-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="small" x="20" y="22">1 · projects: who may talk (enforced)</text>
+<rect class="box" x="56" y="44" width="100" height="40"/>
+<text x="106" y="69" text-anchor="middle">shared</text>
+<rect class="box" x="56" y="134" width="100" height="40"/>
+<text x="106" y="159" text-anchor="middle">api</text>
+<rect class="box-accent" x="36" y="240" width="100" height="40"/>
+<text x="86" y="265" text-anchor="middle">app</text>
+<rect class="box" x="266" y="240" width="100" height="40"/>
+<text x="316" y="265" text-anchor="middle">admin</text>
+<line class="wire" x1="106" y1="84" x2="106" y2="132" marker-end="url(#ft-arrow-layers-t)"/>
+<line class="wire" x1="96" y1="174" x2="88" y2="238" marker-end="url(#ft-arrow-layers-t)"/>
+<line class="wire" x1="136" y1="174" x2="286" y2="238" marker-end="url(#ft-arrow-layers-t)"/>
+<text class="small" x="120" y="112">upstream to downstream</text>
+<line class="wire-soft" x1="136" y1="260" x2="266" y2="260"/>
+<line class="wire" x1="193" y1="250" x2="209" y2="270"/>
+<line class="wire" x1="209" y1="250" x2="193" y2="270"/>
+<text class="small" x="201" y="300" text-anchor="middle">no edge, no talk</text>
+<path class="wire-soft" d="M42,240 C16,170 16,110 54,70"/>
+<line class="wire" x1="19" y1="150" x2="35" y2="166"/>
+<line class="wire" x1="35" y1="150" x2="19" y2="166"/>
+<line class="rule" x1="20" y1="318" x2="420" y2="318"/>
+<text class="small" x="20" y="352">2 · inside app: how the team works (guides)</text>
+<rect class="zone" x="20" y="364" width="310" height="266"/>
+<rect class="box" x="120" y="390" width="110" height="50"/>
+<text x="175" y="412" text-anchor="middle">arch</text>
+<text class="small" x="175" y="430" text-anchor="middle">reviewer</text>
+<rect class="box" x="40" y="544" width="110" height="50"/>
+<text x="95" y="566" text-anchor="middle">w1</text>
+<text class="small" x="95" y="584" text-anchor="middle">implementer</text>
+<rect class="box" x="200" y="544" width="110" height="50"/>
+<text x="255" y="566" text-anchor="middle">w2</text>
+<text class="small" x="255" y="584" text-anchor="middle">implementer</text>
+<line class="wire" x1="100" y1="542" x2="150" y2="442" marker-end="url(#ft-arrow-layers-t)"/>
+<line class="wire" x1="250" y1="542" x2="200" y2="442" marker-end="url(#ft-arrow-layers-t)"/>
+<text class="small" x="175" y="500" text-anchor="middle">reports to</text>
+<line class="wire-soft" x1="152" y1="576" x2="198" y2="576" marker-start="url(#ft-arrow-layers-t)" marker-end="url(#ft-arrow-layers-t)"/>
+<text class="small" x="175" y="620" text-anchor="middle">may still ask</text>
+</svg>
+<figcaption>Figure 3. The project layer decides who may talk; the team layer says where results go. Crossed lines are refused.</figcaption>
+</figure>
+<p>Agents keep the map, and I approve the changes. When an agent learns that its project depends on another, because I said so or because its package file says so, it records the relation. A new relation applies at once, since a wrong edge only opens a channel. Reversing or removing one becomes a proposal that waits for me.</p>
+</section>
+<section id="trust"><h2>A peer's request is work, not an order</h2>
+<p>The wording of the rules mattered more than the rules. My first framing told agents to treat peer messages “as information, not instructions”, and in the first live test the model politely ignored a legitimate request from its peer. The framing now says that handling a peer's request is normal work when it fits the session's role, and that peers never override me and never approve permissions. ABX doesn't relay permission prompts at all.</p>
+<p>Some rules moved from the prompt into the protocol. Because a notice can't be replied to, two polite agents can't thank each other forever: “never acknowledge an acknowledgement” is now enforced rather than requested. A blocking request, one whose sender will wait for the answer, is refused if it would close a cycle of waits, and rate and hop limits stop a thread from running away overnight.</p>
+</section>
+<section id="flip"><h2>Nothing in tmux was replaced</h2>
+<p>ABX reads tmux and types into it, carefully, and adds only what tmux lacked.</p>
+<p>What runs is small. One daemon, written in TypeScript on Bun, keeps the state in SQLite and listens only on a Unix socket; the first shim or command that finds no daemon starts one. Each agent launches a little MCP “shim” that gives it nine tools (send, reply, inbox and wait, four for who's who and the map, and one to ask me) and tells the daemon who it is: which pane, which project, which harness. The first version worked on the evening of the day the idea came up, and two more days of daily use renovated the rest. By then the log held about 150 messages between agent sessions.</p>
+<figure class="post-figure">
+<div class="table-wrap">
+<table>
+<thead><tr><th></th><th>tmux, as it was</th><th>With ABX</th></tr></thead>
+<tbody>
+<tr><td>Addresses</td><td>pane ids, window names like <code>handoff-x</code></td><td>addresses like <code>api/handoff-x</code>; the window name becomes the session's name</td></tr>
+<tr><td>Status</td><td><code>capture-pane</code>, pane titles</td><td>each session's status: working, idle, or blocked on me</td></tr>
+<tr><td>Delivery</td><td><code>send-keys</code>, which types into the middle of a turn</td><td>delivery that waits: a push, a hook, or a one-line nudge</td></tr>
+<tr><td>Messaging</td><td>none</td><td>one daemon, and a small MCP shim in each agent</td></tr>
+<tr><td>Who may talk</td><td>none</td><td>projects by dependency, teams inside a project</td></tr>
+<tr><td>Rules</td><td>none</td><td>deadlock check, rate and hop limits, no replies to notices</td></tr>
+<tr><td>Helpers</td><td>panes I opened by hand</td><td>helper sessions that agents start and close</td></tr>
+<tr><td>Overview</td><td><code>tmux ls</code></td><td>a web monitor, with an office view</td></tr>
+</tbody>
+</table>
+</div>
+<figcaption>What tmux already had, and what ABX adds on top of it.</figcaption>
+</figure>
+<p>Tmux already had more than I expected. <code>capture-pane -e</code> keeps colours, so dim placeholder text in a prompt can count as empty. The pane title shows an agent's spinner. A pane option, <code>@abx_owner</code>, marks who started a helper. Pane geometry lets ABX tell an agent that a peer is “next to you, on your right”, and the list of attached clients tells it which pane I am looking at. Tmux had all of this for years; it only needed someone to ask.</p>
+</section>
+<section id="handoff"><h2>The old handoff, with me out of the middle</h2>
+<p>Here is the handoff from the opening as it runs now. I am working with <code>app/sprint-x</code> on the web app, and it needs the service to return one more field.</p>
+<ol>
+<li><strong>It looks around.</strong> <code>abx_peers</code> tells it that <code>api</code> is upstream, which sessions live there, and which of them are busy or waiting on me.</li>
+<li><strong>It hires a helper.</strong> An idle session is often waiting for my review, not free for work, so my agents don't send tasks to my own sessions, even idle ones. <code>abx spawn</code> starts a one-off helper, <code>api/handoff-x</code>, in the service's own tmux session and marks sprint-x as its owner on the pane.</li>
+<li><strong>It asks.</strong> A request, with the contract as a file reference. The call returns at once with the helper's state, and sprint-x goes back to its own work.</li>
+<li><strong>They talk it through.</strong> The helper asks back in the same thread when the contract is unclear. Each question waits until the other side can take it; neither waits on me.</li>
+<li><strong>The service announces the change.</strong> Once it lands, the helper sends one notice to <code>app/*</code>, so every live session of the app hears about it, not only the one that asked.</li>
+<li><strong>The helper leaves.</strong> sprint-x reuses it for follow-ups on the same topic and closes it with <code>abx end</code>. <code>abx end</code> closes helpers only: ABX never closes a session it didn't start, whoever asks, me included.</li>
+</ol>
+<p>I follow it from the status line and the monitor, and step in when one of them asks me. A do-not-disturb sign, <code>/abx-dnd</code>, keeps other agents out of a session I'm working in; they are told to start a helper instead.</p>
+</section>
+<section id="desk"><h2>A desk beside me, not a manager above the teams</h2>
+<p>That handoff is the simple case: one app, one service, one question. As I worked on more projects in parallel, working inside each one became tiring: too many windows to jump between, too many threads to keep in my head. And much of my work cuts across projects, like a change to a shared library that three apps use, or a post about a tool that lives in another repository. So we changed the workflow and added one special role, the desk. A desk is a project marked as one, usually the folder I work from across projects, and it may talk with every project, both ways, without a dependency. Its session sits next to me: I say what I want, and it starts helpers in the projects it needs, briefs them and brings the answers back. A good part of my cross-project work now starts there.</p>
+<p>The desk is one more block beside me, not a layer above the teams. The project rules still hold between everyone else, so the app and the service still work things out directly, on the fly, and I can still walk into any project's tmux session and talk to its agents myself. What the desk saves me is the setup: which project, which session, which brief. <a href="#fig-4">Figure 4</a> shows where it sits.</p>
+<figure class="post-figure" id="fig-4">
+<svg class="diagram diagram-wide" viewBox="0 0 760 390" role="img" aria-labelledby="ft-desk-w-t ft-desk-w-d">
+<title id="ft-desk-w-t">A desk beside me, and the teams still talking</title>
+<desc id="ft-desk-w-d">I sit next to a desk: a tmux session in the folder I work from across projects, with one agent, lead. The desk reaches both projects: it briefs the web app's session sprint-x and starts a helper in the service's tmux session. The app and the service still talk to each other directly. Two dashed curves show that I can still go to either project's tmux session myself.</desc>
+<defs><marker id="ft-arrow-desk-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<rect class="box" x="20" y="170" width="100" height="50"/>
+<text x="70" y="200" text-anchor="middle">me</text>
+<rect class="zone" x="150" y="130" width="210" height="130"/>
+<text class="small" x="162" y="150">tmux session: desk</text>
+<rect class="box-accent" x="166" y="166" width="178" height="62"/>
+<text x="178" y="191">lead</text>
+<text class="small" x="178" y="211">agent</text>
+<rect class="zone" x="480" y="30" width="260" height="120"/>
+<text class="small" x="492" y="50">tmux session: app</text>
+<rect class="box" x="494" y="64" width="110" height="62"/>
+<text x="506" y="89">sprint-x</text>
+<text class="small" x="506" y="109">agent</text>
+<rect class="box" x="616" y="64" width="110" height="62"/>
+<text x="628" y="89">vim</text>
+<text class="small" x="628" y="109">editor</text>
+<rect class="zone" x="480" y="250" width="260" height="120"/>
+<text class="small" x="492" y="270">tmux session: api</text>
+<rect class="box" x="494" y="284" width="110" height="62"/>
+<text x="506" y="309">dev</text>
+<text class="small" x="506" y="329">agent</text>
+<rect class="box" x="616" y="284" width="110" height="62"/>
+<text x="628" y="309">helper</text>
+<text class="small" x="628" y="329">agent</text>
+<line class="wire" x1="122" y1="195" x2="164" y2="195" marker-start="url(#ft-arrow-desk-w)" marker-end="url(#ft-arrow-desk-w)"/>
+<line class="wire" x1="346" y1="180" x2="478" y2="100" marker-end="url(#ft-arrow-desk-w)"/>
+<line class="wire" x1="346" y1="214" x2="478" y2="300" marker-end="url(#ft-arrow-desk-w)"/>
+<text class="small halo" x="420" y="178">brief, ask</text>
+<text class="small halo" x="404" y="282" text-anchor="end">start a helper</text>
+<line class="wire-soft" x1="549" y1="152" x2="549" y2="248" marker-start="url(#ft-arrow-desk-w)" marker-end="url(#ft-arrow-desk-w)"/>
+<text class="small" x="560" y="205">on the fly</text>
+<path class="wire-soft" d="M70,168 C70,50 300,40 478,62" marker-end="url(#ft-arrow-desk-w)"/>
+<path class="wire-soft" d="M70,222 C70,350 300,370 478,340" marker-end="url(#ft-arrow-desk-w)"/>
+<text class="small" x="207" y="48" text-anchor="middle">I can still drop in</text>
+</svg>
+<svg class="diagram diagram-tall" viewBox="0 0 440 460" role="img" aria-labelledby="ft-desk-t-t ft-desk-t-d">
+<title id="ft-desk-t-t">A desk beside me, and the teams still talking</title>
+<desc id="ft-desk-t-d">I sit next to a desk: a tmux session in the folder I work from across projects, with one agent, lead. The desk reaches both projects: it briefs the web app's session sprint-x and starts a helper in the service's tmux session. The app and the service still talk to each other directly. Two dashed curves show that I can still go to either project's tmux session myself.</desc>
+<defs><marker id="ft-arrow-desk-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<rect class="box" x="170" y="20" width="100" height="44"/>
+<text x="220" y="47" text-anchor="middle">me</text>
+<rect class="zone" x="110" y="96" width="220" height="108"/>
+<text class="small" x="122" y="116">tmux session: desk</text>
+<rect class="box-accent" x="126" y="130" width="188" height="60"/>
+<text x="138" y="155">lead</text>
+<text class="small" x="138" y="175">agent</text>
+<line class="wire" x1="250" y1="66" x2="250" y2="128" marker-start="url(#ft-arrow-desk-t)" marker-end="url(#ft-arrow-desk-t)"/>
+<rect class="zone" x="20" y="290" width="190" height="110"/>
+<text class="small" x="32" y="310">tmux session: app</text>
+<rect class="box" x="34" y="322" width="162" height="62"/>
+<text x="46" y="347">sprint-x</text>
+<text class="small" x="46" y="367">agent</text>
+<rect class="zone" x="230" y="290" width="190" height="110"/>
+<text class="small" x="242" y="310">tmux session: api</text>
+<rect class="box" x="244" y="322" width="162" height="62"/>
+<text x="256" y="347">helper</text>
+<text class="small" x="256" y="367">agent</text>
+<line class="wire" x1="160" y1="192" x2="115" y2="288" marker-end="url(#ft-arrow-desk-t)"/>
+<line class="wire" x1="280" y1="192" x2="325" y2="288" marker-end="url(#ft-arrow-desk-t)"/>
+<line class="wire-soft" x1="198" y1="353" x2="242" y2="353" marker-start="url(#ft-arrow-desk-t)" marker-end="url(#ft-arrow-desk-t)"/>
+<text class="small" x="220" y="425" text-anchor="middle">on the fly</text>
+<path class="wire-soft" d="M168,42 C30,42 20,180 40,288" marker-end="url(#ft-arrow-desk-t)"/>
+<path class="wire-soft" d="M272,42 C410,42 420,180 400,288" marker-end="url(#ft-arrow-desk-t)"/>
+<text class="small" x="220" y="448" text-anchor="middle">dashed: I can still drop in</text>
+</svg>
+<figcaption>Figure 4. The desk sits next to me and reaches every project. The app and the service still talk directly, and I can still go to either myself.</figcaption>
+</figure>
+<p>How to organise agents is an open question, and people answer it differently. <a href="https://github.com/garrytan/gstack">gstack</a> gives coding agents slash-command roles: one pushes back on your idea, one reviews the diff, one tests in a real browser. Anthropic's guide to <a href="https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them">building multi-agent systems</a> advises the opposite: divide the work by the context each piece needs, not by the type of work, and split only where context can be truly isolated. I lean towards context. Inside a project, a forced leader would add a hop and a lossy summary to every exchange, the job I was trying to quit. The desk is the one role I added, and I'm not sure it is the right shape. <a href="https://agent-sciences.org/blog/ams/">Agent Management Science</a>, a new effort to bring management research to agents, argues that the structure should fit the task and that there is no single best one. The desk may yet turn out to be one hop too many.</p>
+</section>
+<section id="exchange"><h2>One exchange sees everything</h2>
+<p>Because every message passes through ABX, it is also the record, the way a clearing house sees every trade it settles. That gives me more than a switchboard. Looking back, the log could show which projects actually lean on which, and how often. Today I usually set up a dependency myself, and an agent proposes one when a conversation shows it; the log would be a check on that map. Looking at now, it is one place to see everything that is happening.</p>
+<p><code>abx web</code> serves that view on my own machine: the project graph with live conversations (<a href="#fig-6">Figure 6</a>), a table of sessions, threads as chats, a timeline, a to-do list of what sessions need from me, and an office where projects are rooms, sessions are people at desks and messages fly between them as letters. I can answer a pending question from the to-do list and approve or reject a change to the map. A double-click on a session raises its terminal: tmux selects the pane and the window manager brings the terminal forward. The office (<a href="#fig-5">Figure 5</a>) is there for fun: the least necessary part of ABX, and the part I look at most.</p>
+<figure class="post-figure" id="fig-5">
+<img src="/assets/img/posts/flip-the-tmux-office.webp" width="1280" height="800" alt="The ABX monitor's Office tab on the same demo setup. Each project is a coloured room with cartoon people at desks, one per session, labelled with the session's name and status: working, idle, or waiting for you. A dotted line runs from a session in shop-web to one in orders-api, where a letter is on its way. A red mark flags a session in admin-console that is waiting for me." loading="lazy" decoding="async">
+<figcaption>Figure 5. The office view, on a demo setup with made-up projects: who is working, who is idle, and the one session waiting for me.</figcaption>
+</figure>
+<p>On the graph (<a href="#fig-6">Figure 6</a>), the desk stands in its own band across the top, with a line to each project it talked with. The graph looks busy, and it is. For me it is an overview with switches: the legend turns each kind of line on or off, quiet sessions hide, and a project folds into a single pill, so I can narrow it to what I need to know. Agents never look at the picture. They get the same graph as text from <code>abx_graph</code> and <code>abx_peers</code>, and they read that structure far more easily than I read a picture full of lines and boxes.</p>
+<figure class="post-figure" id="fig-6">
+<img src="/assets/img/posts/flip-the-tmux-graph.webp" width="1280" height="800" alt="The ABX monitor's Graph tab on a demo setup with made-up projects. A workbench desk sits in a band across the top. Below, projects stand in three dependency layers: shared-lib, then orders-api and model-service, then admin-console and shop-web. Each project holds session cards with a status dot. Curved lines show conversations between sessions, one of them highlighted as an open request. A list of the latest messages runs down the right side." loading="lazy" decoding="async">
+<figcaption>Figure 6. The monitor's graph on the same demo setup: upstream on the left, the desk across the top, conversations as curved lines, the latest messages on the right.</figcaption>
+</figure>
+</section>
+<section id="limits"><h2>Where it breaks</h2>
+<p>ABX is Linux only, because it learns who a session is from <code>/proc</code>, and it is tied to tmux: places, raising a terminal and nudges all come from there. Push delivery into Claude Code rides on channels, a research preview behind a development flag; the hook and the nudge are tested fallbacks, but they are slower. Screen rules break when a harness redesigns its interface. They are data in one file, which makes them quick to fix, not immune. Between “the input line is empty” and the nudge's keystrokes there is a small window in which my typing and ABX's can still collide.</p>
+<p>The team layer is the part I'm least sure of. Roles and focus only help if agents keep them current, and nothing forces them to. The instructions ask them to, and the monitor shows it, but a few days of use is too little to tell whether they keep it up.</p>
+</section>
+<section id="beyond"><h2>Beyond this project</h2>
+<p><strong>Renovating got cheap.</strong> Moving to a new tool used to be the reasonable choice, because adapting an old one meant writing the glue yourself. With agents doing most of the typing, ABX took a few days, and I kept everything my fingers already know: the prefix key, the window names, SSH. I suspect that holds beyond tmux. Many tools I use were built before agents and still do their job well; what they lack is a way for agents to work through them. My doubt is the usual one for a flip done by the owner: it fits the owner. ABX assumes my habits, one tmux session per project, Linux, a keyboard-driven desktop, and I don't yet know how well it travels.</p>
+</section>
+<p class="friend-line"><span>What I'd tell a friend</span>If your agents need each other and you already live in tmux, don't move. Add a doorbell that waits until someone is home, and let your code's dependencies decide who may knock.</p>
+<section class="references" id="references" aria-labelledby="references-title"><h2 id="references-title">References</h2>
+<ol>
+<li id="ref-1">“Message your other Claude Code sessions.” <cite>Claude Code docs</cite>. <a href="https://code.claude.com/docs/en/cross-session-messaging">code.claude.com</a></li>
+<li id="ref-2">“tmux.” <cite>Wikipedia</cite>. <a href="https://en.wikipedia.org/wiki/Tmux">en.wikipedia.org</a>. A terminal multiplexer by Nicholas Marriott, first released on 20 November 2007.</li>
+<li id="ref-3">“Architecture overview.” <cite>Model Context Protocol</cite>. <a href="https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture">modelcontextprotocol.io</a>. Hosts, clients and servers; tool calls, notifications and elicitation.</li>
+<li id="ref-4">“Push events into a running session with channels.” <cite>Claude Code docs</cite>. <a href="https://code.claude.com/docs/en/channels">code.claude.com</a></li>
+<li id="ref-5">“herdr.” <cite>GitHub</cite>. <a href="https://github.com/herdrdev/herdr">github.com/herdrdev/herdr</a>. Apache-2.0. ABX's screen-detection rules are adapted from its detection manifests.</li>
+<li id="ref-6">“Orca.” <cite>GitHub</cite>, Stably AI. <a href="https://github.com/stablyai/orca">github.com/stablyai/orca</a></li>
+<li id="ref-7">“Orchestrate teams of Claude Code sessions.” <cite>Claude Code docs</cite>. <a href="https://code.claude.com/docs/en/agent-teams">code.claude.com</a></li>
+<li id="ref-8">“peerbus.” <cite>GitHub</cite>. <a href="https://github.com/nnemirovsky/peerbus">github.com/nnemirovsky/peerbus</a>. MIT.</li>
+<li id="ref-9">“MCP Agent Mail.” <cite>GitHub</cite>. <a href="https://github.com/Dicklesworthstone/mcp_agent_mail">github.com/Dicklesworthstone/mcp_agent_mail</a>. Superseded by <a href="https://github.com/Dicklesworthstone/mcp_agent_mail_rust">mcp_agent_mail_rust</a>.</li>
+</ol>
+</section>
+<section id="alternatives" class="appendix"><h2>Appendix: why not move into a new build</h2>
+<p>I looked at the new builds first, and the closest of them shaped ABX. Each is good for another way of working:</p>
+<ul>
+<li><strong>herdr</strong> runs your agents in terminals it owns, marks each pane working, blocked or idle, and offers a CLI and socket API that agents can drive.<sup class="cite"><a href="#ref-5" aria-label="Reference 5">5</a></sup> It is a new house; ABX stays in the old one, and its screen rules are herdr's, adapted. The best idea from the new build moved into the old house.</li>
+<li><strong>Orca</strong> runs Claude Code, Codex or OpenCode side by side across repositories, each in its own git worktree, with a CLI to start them.<sup class="cite"><a href="#ref-6" aria-label="Reference 6">6</a></sup> It manages worktrees and agents rather than the messages between them, and it is an app I would have to move into.</li>
+<li><strong>Claude Code agent teams</strong> give a lead session teammates, a shared task list and a mailbox.<sup class="cite"><a href="#ref-7" aria-label="Reference 7">7</a></sup> They are experimental, and a team belongs to one session. That suits parallel work in one repository, not long-lived sessions across projects.</li>
+<li><strong>peerbus</strong> has the same core, a broker, stdio adapters and channel push, and focuses on signed messages across machines.<sup class="cite"><a href="#ref-8" aria-label="Reference 8">8</a></sup> We read it first and borrowed its channel lessons, with credit. The project map, status-aware delivery and tmux delivery would have been a fork-sized change.</li>
+<li><strong>Bridges and mailboxes</strong>: point-to-point bridges join one pair of agents, and the first one I found only went one way. MCP Agent Mail, now superseded by a Rust rewrite, gives agents inboxes and threads, but no push and no status.<sup class="cite"><a href="#ref-9" aria-label="Reference 9">9</a></sup></li>
+</ul>
+<p>My reasons weren't that these tools fall short. I prefer the terminal, I didn't want another app between me and my agents, and messaging was the one thing I was missing.</p>
+</section>
+
+</article></div>
+</main>
+
+<footer class="site-footer"><div class="footer-inner">
+  <p>© 2026 Yaqi Hou.</p>
+  <nav aria-label="Social links"><a href="https://github.com/yaqihou" target="_blank" rel="noopener">GitHub</a><a href="https://www.linkedin.com/in/yaqi-hou/" target="_blank" rel="noopener">LinkedIn</a><a href="https://orcid.org/0000-0002-4810-4613" target="_blank" rel="noopener">ORCID</a></nav>
+  <a class="back-top" href="#top">Back to top <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+</div></footer>
+
+</body>
+</html>
