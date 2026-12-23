@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" id="top" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A red pen for the browser | Yaqi Hou</title>
+  <meta name="description" content="Reviewing my own posts meant copying sentences and selectors into a prompt. So an agent and I built the review mode I wanted in one evening, and ten days of using it turned it into something else.">
+  <meta name="author" content="Yaqi Hou">
+  <meta name="theme-color" content="#f8f7fb">
+  <meta property="og:title" content="A red pen for the browser | Yaqi Hou">
+  <meta property="og:description" content="Reviewing my own posts meant copying sentences and selectors into a prompt. So an agent and I built the review mode I wanted in one evening, and ten days of using it turned it into something else.">
+  <meta property="og:type" content="article">
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <link rel="alternate" type="application/atom+xml" title="Yaqi Hou: Writing" href="/feed.xml">
+  <script src="/assets/js/theme.js"></script>
+  <link rel="preload" href="/assets/fonts/afacad-0.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/navigation.js" defer></script>
+
+  <script data-goatcounter="https://yaqihou.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body class="post-page">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="wordmark" href="/" aria-label="Yaqi Hou, home">yh<span aria-hidden="true">.</span></a>
+    <nav id="site-nav" class="site-nav" aria-label="Main navigation"><a href="/">Home</a>
+<a href="/professional.html">Work</a>
+<a href="/research.html">Research</a>
+<a href="/publications.html">Publications</a>
+<a href="/writing.html" aria-current="page">Writing</a>
+<a href="/projects.html">Projects</a>
+<a href="/aboutme.html">About</a></nav>
+    <div class="header-actions">
+      <button class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" hidden><span class="moon-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.1A8 8 0 0 1 9.9 4 8 8 0 1 0 20 14.1Z"/></svg></span><span class="sun-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></span><span class="theme-label">Dark</span></button>
+      <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="site-nav" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><span>Menu</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main-content" class="detail-page">
+  <header class="page-heading post-heading">
+    <p class="post-kicker"><a href="/writing.html">Writing</a> · Tools</p>
+    <h1 id="post-title">A red pen for the browser</h1>
+    <p class="post-standfirst">Reviewing my own posts meant copying sentences and selectors into a prompt. So an agent and I built the review mode I wanted in one evening, and ten days of using it turned it into something else.</p>
+    <p class="post-meta"><time datetime="2026-12-23">23 December 2026</time> · 12 min read</p>
+  </header>
+  <div class="reading-layout"><aside class="contents"><nav aria-label="On this page"><p>On this page</p><ul><li><a href="#in-short">In short</a></li><li><a href="#itch">A web page has no review mode</a></li><li><a href="#looking">Look first, to learn rather than to adopt</a></li><li><a href="#building">Just-in-time building: an hour to the first version</a></li><li><a href="#testing">Just-in-time testing: the complaints were the roadmap</a></li><li><a href="#document">The page became the document</a></li><li><a href="#quote">Point with a quote, not a coordinate</a></li><li><a href="#threads">A review needs a way back</a></li><li><a href="#line">A machine can check it; I still have to like it</a></li><li><a href="#taste">Cut to one person's taste, and easy to recut</a></li><li><a href="#unsure">What I'm still unsure about</a></li><li><a href="#beyond">Beyond this project</a></li><li><a href="#references">References</a></li></ul></nav><nav class="series-nav" aria-label="More writing"><a href="/writing.html">All writing</a></nav></aside><article class="prose post-body">
+<aside class="post-aside" id="get-redline" aria-label="Get Redline"><span>Get Redline</span>Redline is open source under the MIT license: <a href="https://github.com/yaqihou/redline">github.com/yaqihou/redline</a>. It isn't in the Chrome Web Store; download the latest release and add it to Chrome with “Load unpacked”.</aside>
+<section id="in-short"><h2>In short</h2>
+<ul>
+<li><a href="https://github.com/yaqihou/redline">Redline</a> is a Chrome extension that lets me review a web page like a Word document, then hands the review to a coding agent.</li>
+<li>The first version took about an hour. Ten days of using it replaced one of its two original tools and gave the agent a way to ask me questions.</li>
+<li>Tests told us whether it worked. Whether it was pleasant to use was a judgment only its user could make.</li>
+<li>It is tailored to my taste. If yours is different, don't change your habits to suit the tool. Ask your agent to change the tool to suit you.</li>
+</ul>
+</section>
+<section id="itch"><h2>A web page has no review mode</h2>
+<p>Recently, while working on the series <a href="/posts/home-cooked-software.html">Home-Cooked Software</a>, I was also retiring this site's static site generator and letting AI manage how the site is built: instead of living in a Markdown file, each post now goes from my first draft straight into an HTML page. I read the posts the way readers would: rendered, in the browser, with the diagrams and the fonts in place. It's a far more enjoyable reading experience than Markdown, <a href="https://claude.dev/blog/using-claude-code-the-unreasonable-effectiveness-of-html/">unreasonably so</a>, but it raised a new problem. How do I review a web page, and pass my notes to the agent, <strong>when I'm working in a terminal on one monitor with Chrome on the other</strong>? Every few paragraphs I wanted to change something. Cut this sentence. Soften that word. Ask why a diagram says what it says.</p>
+<p>In a modern editor this is hardly a problem. VS Code has a browser built in, and <a href="https://code.visualstudio.com/docs/debugtest/integrated-browser">a click on an element</a> adds it to the chat beside it. The newer agent apps offer much the same: <a href="https://cursor.com/docs/agent/design-mode">Cursor</a>, <a href="https://developers.openai.com/codex/app/browser">the Codex app</a>, <a href="https://docs.windsurf.com/windsurf/previews">Devin Desktop</a> (formerly Windsurf) and <a href="https://code.claude.com/docs/en/desktop">Claude Code's desktop app</a> all let you pick something on the page and hand it to the agent.</p>
+<p>But I'm not ready to leave my terminal for an IDE, not yet at least. That left me with one way to send my notes, simple yet so tedious that just thinking about it wore me out: to point at a sentence, I'd copy it out of the page and paste it into the prompt with a line of explanation. To point at a box or a heading, I'd open the developer tools and copy a CSS selector, or describe it in words ("the second card's subtitle") and hope the agent found the same one. If the post had been a Word document, I would have switched on Track Changes and been done in ten minutes. In a Markdown file, I would have left comments in a syntax of my own.</p>
+<p>So, a little before midnight, I stopped reviewing and wrote down two needs: point at part of a page without copying a selector every time, and mark up its text the way Word allows. <a href="#fig-1">Figure 1</a> shows where that note led.</p>
+<figure class="post-figure" id="fig-1">
+<video controls muted playsinline preload="none" width="1200" height="750" poster="/assets/img/posts/redline-poster.webp" src="/assets/img/posts/redline-edit-loop.mp4" aria-label="Silent screen recording, about half a minute: a phrase is selected and deleted, another is typed over, a third gets a comment, and so does a line in one of the page's cards. The view switches to clean and back, the review list opens with four items, and the review is copied as Markdown." style="display:block;width:100%;height:auto;border:1px solid var(--line)">
+<img src="/assets/img/posts/redline-poster.webp" width="1200" height="750" alt="Redline's markup view on a small test blog, with four numbered marks. “As everyone knows,” is struck out in red, “absolutely a game changer” is struck out and followed by “a big help” in green, the words “plain HTML” are highlighted, and a line in one of three cards is outlined. A toolbar at the bottom offers Edit, Element, Relate, Copy and Send." loading="lazy" decoding="async">
+</video>
+<figcaption>Figure 1. A short review on a made-up blog, about half a minute, no sound. I edit the text as if it were a document, comment on a line in one of the cards, and copy the whole review for the agent.</figcaption>
+</figure>
+</section>
+<section id="looking"><h2>Look first, to learn rather than to adopt</h2>
+<p>My first thought was to cook a tool of my own, but before building anything I asked an agent to look for what already existed. That's a habit from my PhD: a literature review before everything. I rarely have an idea that nobody has tried, in science or, even more so, in practical work. The <a href="https://en.wikipedia.org/wiki/Efficient-market_hypothesis">efficient-market hypothesis</a> says that prices already reflect what is known; I suspect the market for ideas is nearly as efficient. But an existing idea, or even an existing implementation, doesn't mean we shouldn't build our own, least of all now that building costs so little. So the search could end in two ways:</p>
+<ul>
+<li><strong>An exact match.</strong> Fine, I'd use it, but it would come with a learning curve. Once learning a tool costs more than building one, building is the economical choice. I'd also own the code, and enjoy getting my hands dirty on something new.</li>
+<li><strong>Only near matches.</strong> They'd show me what to build and what to avoid.</li>
+</ul>
+<p>There were plenty of near matches. <a href="https://github.com/benjitaylor/agentation">Agentation</a>, <a href="https://chromewebstore.google.com/detail/vibe-annotations/gkofobaeeepjopdpahbicefmljcmpeof">Vibe Annotations</a> and <a href="https://github.com/wiebekaai/browser-annotations">browser-annotations</a> let you click an element and leave a comment for a coding agent. A separate handful let you edit the copy on a live page and export the changes. Nothing I found did both, in one review, on any page, without installing anything into the site itself.</p>
+<p>The search still paid for itself. The most useful idea came from Hypothesis and the W3C's Web Annotation model, which anchor a note by quoting the text exactly, together with a few words before and after it.<sup class="cite"><a href="#ref-1" aria-label="Reference 1">1</a></sup></p>
+</section>
+<section id="building"><h2>Just-in-time building: an hour to the first version</h2>
+<p>The agent and I wrote a short design document together. It left eight open questions, and I answered them one by one. Should a plain highlight be allowed? No: every item must ask for something, because a highlight that asks for nothing is a bookmark, and bookmarks pile up. Should a note carry a screenshot? I asked what an agent gains from a picture that a quoted sentence can't give it, and we left screenshots out of the first version.</p>
+<p>Then I handed over a one-page brief: what to build first, what to leave out, and how I'd judge it. About an hour after the first note, there was a working extension with two tools. One pointed at elements. The other selected text, and asked whether I wanted to comment, delete, replace or insert.</p>
+<p>Programmers know just-in-time compilation: code is compiled at the moment it's needed, not ahead of time. This felt like <strong>just-in-time building</strong>. The tool was made in the middle of the job it was for, in about the time I'd have spent finishing the review the slow way.</p>
+<p>It's like owning a 3D printer. When a part is missing, I don't order one and wait; I print the one that fits, today. Nobody else has to want the part for it to be worth printing.</p>
+</section>
+<section id="testing"><h2>Just-in-time testing: the complaints were the roadmap</h2>
+<p>I loaded it into my own browser that same night and reviewed the series' landing page: one insertion, one question. I pasted the review into the agent working on this site, and both landed where I meant them. Half an hour later I went through the first part of the series, and that review reshaped its ending.</p>
+<p>Using it changed what I wanted from it, almost at once. While deleting a phrase I wanted to add "and anything else like it", so deletions gained a note. Some remarks were about the whole page, so page notes arrived. The agent suggested a way to move things; I asked what else needed two places at once, and that became a tool for relating them. A second agent session built it all the same night. The days that followed went the same way:</p>
+<figure class="post-figure">
+<div class="table-wrap">
+<table>
+<thead><tr><th>What I ran into</th><th>What it became</th></tr></thead>
+<tbody>
+<tr><td>With more features, the interface felt distracting, “heavy weight and too complicated”</td><td>A lighter one: fewer buttons, plain names instead of selectors</td></tr>
+<tr><td>A long replacement covered the page I was reading</td><td>Cards that fold into a small marker</td></tr>
+<tr><td>I couldn't see how an edit would read in place</td><td>A preview, with changes in the flow of the page</td></tr>
+<tr><td>I was still editing one selection at a time</td><td>The Edit tool: just type</td></tr>
+<tr><td>I couldn't comment on words I had just added</td><td>Comments inside my own new text</td></tr>
+<tr><td>I was still copying and pasting every review</td><td>Send, straight to an agent in my terminal</td></tr>
+<tr><td>Reloading the extension left an old copy running, and I lost edits</td><td>The old copy notices and stops; the review can be restored</td></tr>
+</tbody>
+</table>
+</div>
+<figcaption>Ten days of use, roughly in order. Every change on the right began with something I noticed while using it.</figcaption>
+</figure>
+<p>I was the user, the tester and the product owner at once, with agents as the development team, and every complaint reached that team within a minute. Nobody wrote back that my request would have to wait until next quarter, a reply anyone who has worked in a big institution will know by heart. It was the most agile development I've done: sprints an hour long, a backlog with one user, and no stand-ups.</p>
+</section>
+<section id="document"><h2>The page became the document</h2>
+<p>The largest change was the fourth row. The Text tool did what I had asked for: select a phrase, choose an operation, fill in a box. It was correct, and it was a form. In Word I don't announce that I'm about to replace something. I select it and type.</p>
+<p>So I asked whether we could treat the text of the page as a Word document: click in, select, delete, type. The new Edit tool works out the tracked changes by itself, by comparing what was there with what I left behind. <strong>I edit; it does the paperwork.</strong> The original Text tool is now labelled “legacy” and hidden by default, so one of the two tools the project began with lasted about two days. It took using the form to find out that I didn't want one.</p>
+<p>The page itself is only borrowed. Edits show in its flow, a clean view reads as if they had all been accepted (<a href="#fig-2">Figure 2</a>), and when I leave, the page is put back exactly as it was. The real change happens in the source, and the agent makes it.</p>
+<figure class="post-figure" id="fig-2">
+<img src="/assets/img/posts/redline-clean.webp" width="1600" height="1000" alt="The same test page in the clean view: the deleted phrase is gone and “a big help” reads as ordinary text. Only the comment on “plain HTML” is still marked." loading="lazy" decoding="async">
+<figcaption>Figure 2. The same page in the clean view. This is the version I judge: not whether each edit is right, but whether the paragraph now reads well.</figcaption>
+</figure>
+</section>
+<section id="quote"><h2>Point with a quote, not a coordinate</h2>
+<p>Underneath the whole tool sits one question: how do I tell an agent <em>where</em>? A selector says where an element sits in the live page. It drifts whenever the markup changes, and it describes the rendered page, not the source file the agent has to edit. <strong>A quote can be searched for.</strong> The agent reads "delete 'As everyone knows,'" with a few words of context on each side, searches the source, and finds the one place it lives.</p>
+<pre><code>### 2. ✎ Replace text
+- **Old:** "absolutely a game changer"
+- **New:** "a big help"
+- **Context:** … times dropped to 4s, which was ⟦absolutely a game changer⟧ for my workflow. I can now edit…
+- **In element:** `article.post > p:nth-of-type(3)` (p)
+- **Under heading:** ## Build speed</code></pre>
+<p>So every text item leads with the exact words, then their surroundings, then the selector, then the nearest heading, each a fallback for the one before. It's a review written for two readers: I skim it as a list beside the page (<a href="#fig-3">Figure 3</a>), and the agent gets the version above.</p>
+<figure class="post-figure" id="fig-3">
+<img src="/assets/img/posts/redline-list.webp" width="1600" height="1000" alt="The review list open on the right of the test page, with three items: a deletion, a replacement and a comment that asks “Link to the islands docs here?” Numbers 1 to 3 mark the same places on the page. Buttons below copy the review." loading="lazy" decoding="async">
+<figcaption>Figure 3. The review list. Each entry matches a numbered mark on the page; the second is the one exported above.</figcaption>
+</figure>
+<p>As someone trained in scientific research, I'm a little ashamed to admit that I haven't tested any of this properly. I don't know which address the agent actually leans on. My guess is that for a task as simple as editing content, the quote does most of the work.</p>
+</section>
+<section id="threads"><h2>A review needs a way back</h2>
+<p>For its first week, Redline spoke in one direction: I marked, the agent changed. Send made that direction shorter. A small optional helper on my machine passes the review to an agent already running in my terminal. But a good editor also gets questions back. Did you mean this sentence, or the whole paragraph? Is this detail private?</p>
+<p>Those questions used to arrive in the terminal, or as notes typed into the draft itself. Now an agent can open a thread on the passage itself, and I answer it there (<a href="#fig-4">Figure 4</a>). Every message is marked as coming from a person or an agent, which settles whose turn it is.</p>
+<figure class="post-figure" id="fig-4">
+<img src="/assets/img/posts/redline-thread.webp" width="1600" height="1000" alt="A thread card open below a highlighted passage on a test page. A message labelled “agent” asks “Is this sentence clear enough?”, the thread is marked “waiting on you”, and a reply is being typed: “Clear enough, but say who asks first.”" loading="lazy" decoding="async">
+<figcaption>Figure 4. A thread on the passage it concerns. The agent asks, the person answers, and the question never leaves the sentence.</figcaption>
+</figure>
+<p>The format is <a href="https://github.com/yaqihou/redline/blob/main/docs/review-threads.md">a written standard</a> that any site can follow without Redline's code. This site was the first: its drafts carry such threads, this post's included. <a href="#fig-5">Figure 5</a> shows the loop as it runs today.</p>
+<figure class="post-figure" id="fig-5">
+<svg class="diagram diagram-wide" viewBox="0 0 760 290" role="img" aria-labelledby="rl-w-t rl-w-d">
+<title id="rl-w-t">The review loop</title>
+<desc id="rl-w-d">A loop of four steps. Read the rendered page. Mark it up with Redline: edit, comment, answer. Copy or send the review to the agent. The agent edits the source, finding each place by the quoted text. A dashed line leads from the agent back to the marking-up step: it asks in a thread. Another leads back to the start: reload, and read again.</desc>
+<defs><marker id="rl-arrow-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="small" x="480" y="28" text-anchor="middle">not sure? it asks in a thread</text>
+<path class="wire-soft" d="M668,90 V42 H292 V86" marker-end="url(#rl-arrow-w)"/>
+<rect class="box" x="20" y="90" width="160" height="80"/>
+<text x="100" y="126" text-anchor="middle">read the</text>
+<text x="100" y="148" text-anchor="middle">rendered page</text>
+<line class="wire" x1="180" y1="130" x2="208" y2="130" marker-end="url(#rl-arrow-w)"/>
+<rect class="box-accent" x="212" y="90" width="160" height="80"/>
+<text x="292" y="126" text-anchor="middle">mark it up</text>
+<text x="292" y="148" text-anchor="middle">with Redline</text>
+<line class="wire" x1="372" y1="130" x2="400" y2="130" marker-end="url(#rl-arrow-w)"/>
+<rect class="box" x="404" y="90" width="160" height="80"/>
+<text x="484" y="126" text-anchor="middle">copy or send</text>
+<text x="484" y="148" text-anchor="middle">the review</text>
+<line class="wire" x1="564" y1="130" x2="592" y2="130" marker-end="url(#rl-arrow-w)"/>
+<rect class="box" x="596" y="90" width="144" height="80"/>
+<text x="668" y="126" text-anchor="middle">the agent</text>
+<text x="668" y="148" text-anchor="middle">edits the source</text>
+<text class="small" x="292" y="192" text-anchor="middle">edit, comment, answer</text>
+<text class="small" x="668" y="192" text-anchor="middle">found by the quoted text</text>
+<path class="wire-soft" d="M668,206 V246 H100 V174" marker-end="url(#rl-arrow-w)"/>
+<text class="small" x="384" y="268" text-anchor="middle">reload, and read again</text>
+</svg>
+<svg class="diagram diagram-tall" viewBox="0 0 440 500" role="img" aria-labelledby="rl-t-t rl-t-d">
+<title id="rl-t-t">The review loop</title>
+<desc id="rl-t-d">A loop of four steps, stacked. Read the rendered page. Mark it up with Redline: edit, comment, answer. Copy or send the review to the agent. The agent edits the source, finding each place by the quoted text. A dashed line on the left leads from the agent back to the marking-up step: it asks in a thread. Another on the right leads back to the start: reload, and read again.</desc>
+<defs><marker id="rl-arrow-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<rect class="box" x="100" y="30" width="240" height="70"/>
+<text x="220" y="71" text-anchor="middle">read the rendered page</text>
+<line class="wire" x1="220" y1="100" x2="220" y2="136" marker-end="url(#rl-arrow-t)"/>
+<rect class="box-accent" x="100" y="140" width="240" height="70"/>
+<text x="220" y="172" text-anchor="middle">mark it up with Redline</text>
+<text class="small" x="220" y="194" text-anchor="middle">edit, comment, answer</text>
+<line class="wire" x1="220" y1="210" x2="220" y2="246" marker-end="url(#rl-arrow-t)"/>
+<rect class="box" x="100" y="250" width="240" height="70"/>
+<text x="220" y="291" text-anchor="middle">copy or send the review</text>
+<line class="wire" x1="220" y1="320" x2="220" y2="356" marker-end="url(#rl-arrow-t)"/>
+<rect class="box" x="100" y="360" width="240" height="70"/>
+<text x="220" y="392" text-anchor="middle">the agent edits the source</text>
+<text class="small" x="220" y="414" text-anchor="middle">found by the quoted text</text>
+<path class="wire-soft" d="M100,395 H50 V175 H96" marker-end="url(#rl-arrow-t)"/>
+<path class="wire-soft" d="M340,395 H390 V65 H344" marker-end="url(#rl-arrow-t)"/>
+<text class="small" x="20" y="462">left: not sure? it asks in a thread</text>
+<text class="small" x="420" y="484" text-anchor="end">right: reload, and read again</text>
+</svg>
+<figcaption>Figure 5. The loop today. The solid line carries my review to the agent; the dashed ones bring back its questions and its changes.</figcaption>
+</figure>
+</section>
+<section id="line"><h2>A machine can check it; I still have to like it</h2>
+<p>Redline has been tested by machines from its first hour. Scripts click and type their way through the extension in a real Chrome window, and I'd be lost without them: they catch what breaks, every time, without getting bored. But nearly a hundred of those checks passed on the version I found heavy and distracting. They passed on the Text tool too. No test reported that it felt like filling in a form.</p>
+<p>That is roughly where I draw the line. If a question has an answer that can be checked, I'd rather a machine checked it: does the button work, does the link resolve, is the page restored exactly? If the question is whether something reads well, feels light or says what I mean, it comes to me. An agent can offer an opinion there, and often a useful one. But the user is a human, and <strong>the AI can't make that judgment on our behalf</strong>.</p>
+<p>I do wonder how long a tool like this stays necessary. Agents are getting better at looking at pages themselves, and one day "look at the second card and tell me what feels off" may be enough. Enough for the checking, maybe. I'd still need a way to say what I think of the answer, and where.</p>
+</section>
+<section id="taste"><h2>Cut to one person's taste, and easy to recut</h2>
+<p>Redline is a very particular widget. It opens ready to edit text, because prose is what I was reviewing. It has no plain highlight, because I decided that every item must ask for something. Some of it barely makes sense outside my setup: Send leans on tmux, because that's where my agents live.</p>
+<p>By the usual standard, those are flaws. A product for everyone would have to turn each of them into a setting, or an argument. But I'd argue that generic software is an inheritance from the last era, when building was expensive and one version had to serve everybody. With an agent doing the building, tailoring a tool purely to my own taste cost me a sentence each time, and nearly anyone can now do the same. It's what Robin Sloan called an app as a home-cooked meal.<sup class="cite"><a href="#ref-2" aria-label="Reference 2">2</a></sup></p>
+<p>I've since put it on GitHub, because I'd like other people to use it and, even more, to remake it. If you'd like a red pen of your own, maybe the first step isn't to study my README and learn my habits. Try it for ten minutes, then tell your AI what you find unsatisfying and which features you want. It has the source, so it can reshape it. What you end up with is something new on an existing frame, and your complaints are the roadmap this time.</p>
+</section>
+<section id="unsure"><h2>What I'm still unsure about</h2>
+<p>All of this rests on one person's reviewing, mostly of one website. Redline finds its place by the text, so when a page changes a lot between reviews, some notes lose their anchor and are listed as “not found”. The clean view is an approximation, not a rebuild of the source.</p>
+</section>
+<section id="beyond"><h2>Beyond this project</h2>
+<p><strong>Maybe the building manual is the product.</strong> We used to give users the software and keep the developer notes for ourselves. If every user can now become a builder, what a designer delivers may be less the functions than the framework: whether it is modular, whether an AI can find its way around it and change it safely. I see three ways to take someone's software:</p>
+<ul>
+<li><strong>Use it</strong> as it is.</li>
+<li><strong>Reshape it</strong>: hand the source to your agent and change what you don't like.</li>
+<li><strong>Re-implement it</strong>, clean-room style: your agent builds an in-house version from the description alone, one you fully control. Whether that also frees you from the original's license is <a href="https://simonwillison.net/2026/Mar/5/chardet/">disputed</a>.</li>
+</ul>
+<p>People have started to publish for that last way. Drew Breunig released <a href="https://www.dbreunig.com/2026/01/08/a-software-library-with-no-code.html">a software library with no code</a>, only a specification and tests, and Andrej Karpathy shared <a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f">an “idea file”</a> meant to be pasted into your own agent. Redline now tries to serve all three. Beside the code there is <a href="https://github.com/yaqihou/redline/blob/main/docs/building.md">a building guide</a>, written for your agent more than for you: how the parts fit together, what is safe to change, why each piece became what it is, and ten points for building it again from the idea alone. It opens with a prompt to paste, and the first thing the prompt asks for is a list of what annoyed you.</p>
+</section>
+<p class="friend-line"><span>What I'd tell a friend</span>Build the small version tonight and use it straight away: the best requests come in the first half hour. And if you start from someone else's tool, start with what annoys you about it.</p>
+<section class="references" id="references" aria-labelledby="references-title"><h2 id="references-title">References</h2>
+<ol>
+<li id="ref-1">W3C. “Web Annotation Data Model.” W3C Recommendation, 2017; see the Text Quote Selector. <a href="https://www.w3.org/TR/annotation-model/#text-quote-selector">w3.org/TR/annotation-model</a></li>
+<li id="ref-2">Robin Sloan. “An app can be a home-cooked meal.” <cite>robinsloan.com</cite>, 2020. <a href="https://www.robinsloan.com/notes/home-cooked-app/">robinsloan.com</a></li>
+</ol>
+</section>
+
+</article></div>
+</main>
+
+<footer class="site-footer"><div class="footer-inner">
+  <p>© 2026 Yaqi Hou.</p>
+  <nav aria-label="Social links"><a href="https://github.com/yaqihou" target="_blank" rel="noopener">GitHub</a><a href="https://www.linkedin.com/in/yaqi-hou/" target="_blank" rel="noopener">LinkedIn</a><a href="https://orcid.org/0000-0002-4810-4613" target="_blank" rel="noopener">ORCID</a></nav>
+  <a class="back-top" href="#top">Back to top <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+</div></footer>
+
+</body>
+</html>

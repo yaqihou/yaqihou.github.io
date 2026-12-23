@@ -6,8 +6,17 @@
   <link rel="self" type="application/atom+xml" href="https://yaqihou.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://yaqihou.com/writing.html"/>
   <author><name>Yaqi Hou</name><uri>https://yaqihou.com/</uri></author>
-  <updated>2026-12-20T12:00:00Z</updated>
+  <updated>2026-12-23T12:00:00Z</updated>
   <icon>https://yaqihou.com/assets/img/favicon.svg</icon>
+  <entry>
+    <id>https://yaqihou.com/posts/2026-12-23-a-red-pen-for-the-browser.html</id>
+    <title>A red pen for the browser</title>
+    <link rel="alternate" type="text/html" href="https://yaqihou.com/posts/2026-12-23-a-red-pen-for-the-browser.html"/>
+    <published>2026-12-23T12:00:00Z</published>
+    <updated>2026-12-23T12:00:00Z</updated>
+    <category term="Tools"/>
+    <summary>Reviewing my own posts meant copying sentences and selectors into a prompt. So an agent and I built the review mode I wanted in one evening, and ten days of using it turned it into something else.</summary>
+  </entry>
   <entry>
     <id>https://yaqihou.com/posts/2026-12-20-flip-the-tmux.html</id>
     <title>Flip the tmux</title>
