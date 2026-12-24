@@ -195,8 +195,14 @@ def cites(body):
     return re.sub(r"\[\^([\d, ]+)\]", rep, body)
 
 
+def toc_of(body):
+    """Contents links in page order: every <section id> with an <h2>, References where it stands (an appendix may follow)."""
+    items = re.findall(r'<section (?:class="references" )?id="([^"]+)"[^>]*>\s*<h2[^>]*>(.*?)</h2>', body, flags=re.S)
+    return "".join(f'<li><a href="#{sid}">{re.sub("<[^>]+>", "", h)}</a></li>' for sid, h in items)
+
+
 def text_words(fragment):
-    fragment = re.sub(r'<section class="references".*', "", fragment, flags=re.S)
+    fragment = re.sub(r'<section class="references".*', "", fragment, flags=re.S)  # References and any appendix after them
     fragment = re.sub(r"<svg.*?</svg>", " ", fragment, flags=re.S)
     fragment = re.sub(r"<figcaption.*?</figcaption>", " ", fragment, flags=re.S)
     fragment = re.sub(r'<span class="review-note".*?</span>', " ", fragment, flags=re.S)
@@ -267,10 +273,7 @@ def orient(i, p, public=True):
 
 def post_page(i, p):
     body = body_of(p)
-    sections = re.findall(r'<section id="([^"]+)"[^>]*>\s*<h2>(.*?)</h2>', body, flags=re.S)
-    toc = "".join(f'<li><a href="#{sid}">{re.sub("<[^>]+>", "", h)}</a></li>' for sid, h in sections)
-    if 'class="references"' in body:
-        toc += '<li><a href="#references">References</a></li>'
+    toc = toc_of(body)
     words = text_words(body)
     n = i + 1
     public = is_pub(p)
@@ -520,10 +523,7 @@ def standalone_page(p):
     """A post outside any series: kicker "Writing · topic", an All writing link, no pager."""
     body = body_of(p)
     public = is_pub(p)
-    sections = re.findall(r'<section id="([^"]+)"[^>]*>\s*<h2>(.*?)</h2>', body, flags=re.S)
-    toc = "".join(f'<li><a href="#{sid}">{re.sub("<[^>]+>", "", h)}</a></li>' for sid, h in sections)
-    if 'class="references"' in body:
-        toc += '<li><a href="#references">References</a></li>'
+    toc = toc_of(body)
     words = text_words(body)
     flag = draft_flag(p)
     page = head(f"{p['title']} | Yaqi Hou", re.sub("<[^>]+>", "", p["standfirst"]), "post-page", thread_link(p))
